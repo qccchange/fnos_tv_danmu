@@ -1530,9 +1530,11 @@ public class HomeActivity extends AppCompatActivity {
         boolean isLandscape = getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
-        String epTitle = info.item != null && info.item.title != null ? info.item.title : item.title;
-        String series = info.item != null && info.item.tvTitle != null ? info.item.tvTitle : "";
-        int epNum = info.item != null ? info.item.episodeNumber : 0;
+        // 文件夹的 play/info 会被服务端解析成首个子项：标题/季集语境一律以条目自身为准
+        boolean folder = item.isFolder();
+        String epTitle = folder || info.item == null || info.item.title == null ? item.title : info.item.title;
+        String series = folder || info.item == null || info.item.tvTitle == null ? "" : info.item.tvTitle;
+        int epNum = folder ? 0 : (info.item != null ? info.item.episodeNumber : 0);
 
         // 海报路径
         String posterPath = info.getBackdropPath();
@@ -2069,12 +2071,130 @@ public class HomeActivity extends AppCompatActivity {
         content.addView(playFrame);
         }
 
+        // 文件夹语境 → 子文件列表可选区（契约：文件夹不走选集区，走子内容区；判定用条目自身类型，
+        // 因为 play/info 对文件夹 guid 会返回首个子项的 type）
+        if (item.guid != null && !item.guid.isEmpty() && item.isFolder()) {
+            content.addView(makeSpacer(16));
+            loadFolderChildren(content, item, info);
+        }
+
         // Episode 类型 → 先加载季列表，点击某季后加载该季剧集
         if (item.guid != null && !item.guid.isEmpty() && hasSeriesContext(typeStr, info)) {
             content.addView(makeSpacer(16));
             loadSeasons(content, item.guid, item, pTs);
         }
 
+    }
+
+    /** 文件夹详情：文件列表 = play/info 解析项 + item/list 子项（去重）；
+     *  单文件文件夹在服务端没有子项，解析项即该文件，保证列表永不为假空 */
+    private void loadFolderChildren(final LinearLayout content, final PlayListItem folder,
+                                    final PlayInfoResponse info) {
+        TextView h = new TextView(this);
+        h.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        h.setPadding(0, 14, 0, 14);
+        h.setText("文件列表");
+        h.setTextColor(c(R.color.text_primary));
+        h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        content.addView(h);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(body);
+
+        // 解析项打底：单文件文件夹在 item/list 无子项，play/info 的 item 即该文件
+        final java.util.List<PlayListItem> base = new java.util.ArrayList<>();
+        if (info != null && info.item != null && info.item.guid != null) {
+            PlayListItem resolved = new PlayListItem();
+            resolved.guid = info.item.guid;
+            resolved.title = info.item.title;
+            resolved.tvTitle = info.item.tvTitle;
+            resolved.poster = info.item.poster;
+            resolved.type = info.type != null ? info.type : "Video";
+            base.add(resolved);
+        }
+
+        // 请求形状与已验证的库浏览一致（exclude=true + create_time DESC）；
+        // browseFolder 的 exclude=false + sort_title 服务端返回空，弃用
+        ItemListRequest req = new ItemListRequest(folder.guid,
+                Arrays.asList("Movie", "TV", "Directory", "Video", "Episode"),
+                true, "create_time", "DESC", 10000);
+        apiManager.getApi().getItemList(req)
+                .enqueue(new Callback<ApiResponse<ItemListResponse>>() {
+                    @Override
+                    public void onResponse(Call<ApiResponse<ItemListResponse>> call,
+                                           Response<ApiResponse<ItemListResponse>> response) {
+                        List<PlayListItem> rows = new java.util.ArrayList<>(base);
+                        List<PlayListItem> children = (response.body() != null && response.body().data != null)
+                                ? response.body().data.list : null;
+                        if (children != null) {
+                            for (PlayListItem child : children) {
+                                boolean dup = false;
+                                for (PlayListItem r : rows) {
+                                    if (child.guid != null && child.guid.equals(r.guid)) { dup = true; break; }
+                                }
+                                if (!dup) rows.add(child);
+                            }
+                        }
+                        if (rows.isEmpty()) {
+                            TextView e = new TextView(HomeActivity.this);
+                            e.setLayoutParams(new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, 120));
+                            e.setGravity(Gravity.CENTER);
+                            e.setText("文件夹为空");
+                            e.setTextColor(c(R.color.text_hint));
+                            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+                            body.addView(e);
+                            return;
+                        }
+                        int cols = 6;
+                        for (int i = 0; i < rows.size(); i += cols) {
+                            LinearLayout row = new LinearLayout(HomeActivity.this);
+                            row.setLayoutParams(new LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                            row.setOrientation(LinearLayout.HORIZONTAL);
+                            for (int c = 0; c < cols; c++) {
+                                int idx = i + c;
+                                if (idx < rows.size()) {
+                                    final PlayListItem child = rows.get(idx);
+                                    View card = makeItemCard(child);
+                                    card.setOnClickListener(v -> onFolderChildClick(child));
+                                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                                    lp.setMargins(dp(6), dp(6), dp(6), dp(6));
+                                    card.setLayoutParams(lp);
+                                    row.addView(card);
+                                } else {
+                                    View spacer = new View(HomeActivity.this);
+                                    spacer.setLayoutParams(new LinearLayout.LayoutParams(
+                                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                                    row.addView(spacer);
+                                }
+                            }
+                            body.addView(row);
+                        }
+                        new Handler(Looper.getMainLooper()).post(
+                                () -> loadImagesLazily(body, 0));
+                    }
+
+                    @Override public void onFailure(Call<ApiResponse<ItemListResponse>> call, Throwable t) {}
+                });
+    }
+
+    /** 子项点击：文件夹递归进详情，可播放项直接起播 */
+    private void onFolderChildClick(PlayListItem child) {
+        if (child.isFolder()) {
+            showDetail(child);
+        } else {
+            launchPlayer(child.guid, child.title,
+                    child.tvTitle != null ? child.tvTitle : "",
+                    child.episodeNumber, child.poster, child.getCategoryLabel(),
+                    child.ts, child.duration, child.parentGuid);
+        }
     }
 
     /** 加载季列表（season/list），渲染为季 pill 切换行；点击某季进入该季剧集页（EPISODES 帧） */
