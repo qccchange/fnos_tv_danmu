@@ -790,16 +790,16 @@ public class HomeActivity extends AppCompatActivity {
     private void populateGrid(LinearLayout cont, List<PlayListItem> items) {
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         hsv.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(12, 8, 12, 8);
+        row.setPadding(dp(6), dp(4), dp(6), dp(4));
 
         for (int i = 0; i < items.size(); i++) {
             View card = makeItemCard(items.get(i));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(220, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(110), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
@@ -831,7 +831,7 @@ public class HomeActivity extends AppCompatActivity {
         // 海报 — 等页面显示完后统一逐张加载；外层 FrameLayout 用于叠评分角标
         FrameLayout posterWrap = new FrameLayout(this);
         posterWrap.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 280));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(140)));
         RoundedImageView iv = new RoundedImageView(this);
         iv.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -3045,7 +3045,7 @@ public class HomeActivity extends AppCompatActivity {
         headerRow.addView(header);
 
         Button viewAll = new Button(this);
-        viewAll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 68));
+        viewAll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
         viewAll.setBackgroundResource(R.drawable.bg_input);
         viewAll.setText("查看全部 ›");
         viewAll.setTextColor(c(R.color.text_secondary));
