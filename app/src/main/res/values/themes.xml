@@ -6,7 +6,9 @@
     兼容 Android 4.4 (API 19)。
     -->
     <style name="Theme.FntvApp" parent="Theme.AppCompat.NoActionBar">
-        <!-- 主色 -->
+
+        <item name="android:alertDialogTheme">@style/FntvDialog.Native</item>
+        <item name="alertDialogTheme">@style/FntvDialog.AppCompat</item>        <!-- 主色 -->
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
@@ -43,4 +45,19 @@
     </style>
 
     <!-- 遥控器焦点高亮：配合 ?attr/selectableItemBackground 默认有涟漪/高亮 -->
+
+    <style name="FntvDialogAnim">
+        <item name="android:windowEnterAnimation">@anim/dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/dialog_exit</item>
+    </style>
+
+    <style name="FntvDialog.Native" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:windowAnimationStyle">@style/FntvDialogAnim</item>
+    </style>
+
+    <style name="FntvDialog.AppCompat" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:windowAnimationStyle">@style/FntvDialogAnim</item>
+    </style>
 </resources>

@@ -83,6 +83,13 @@ public class SimpleImageLoader {
 
     /** 宪法·连续性：图片永不啪地弹出——180ms alpha 淡入（hero 镜像换图时即 crossfade 感） */
     private static void showImage(ImageView view, Bitmap bmp, boolean fade) {
+        // shimmer 清理：位图到达即移除盖在海报上的高光带
+        if (view.getParent() instanceof android.widget.FrameLayout) {
+            android.widget.FrameLayout fw = (android.widget.FrameLayout) view.getParent();
+            for (int i = fw.getChildCount() - 1; i >= 0; i--) {
+                if ("shimmer".equals(fw.getChildAt(i).getTag())) fw.removeViewAt(i);
+            }
+        }
         // 缓存命中直出（不淡入）：返回重建浏览帧时海报瞬时呈现，消除“刷新感”；仅网络新图淡入
         if (!fade || !view.isAttachedToWindow()) {
             view.setAlpha(1f);

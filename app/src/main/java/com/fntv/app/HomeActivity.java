@@ -873,6 +873,11 @@ public class HomeActivity extends AppCompatActivity {
     // ==================== 横向滚动卡片 ====================
 
 
+    /** 运动令牌：全 app 仅此一套（FAST 150 / BASE 220 / SLOW 320 预留） */
+    private static final int MOTION_FAST = 150, MOTION_BASE = 220, MOTION_SLOW = 320;
+    private static final android.view.animation.Interpolator MOTION_EASE =
+            new android.view.animation.DecelerateInterpolator();
+
     private void populateGrid(LinearLayout cont, List<PlayListItem> items) {
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setLayoutParams(new LinearLayout.LayoutParams(
@@ -889,6 +894,13 @@ public class HomeActivity extends AppCompatActivity {
             lp.setMargins(dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
+            // stagger 揭示：仅首次填充运行（populateGrid 只在构建时调用，滚动复用直出）
+            final View c = card;
+            c.setAlpha(0f);
+            c.setTranslationY(dp(8));
+            c.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(Math.min(i, 8) * 24L)
+                    .setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
         }
 
         hsv.addView(row);
@@ -927,6 +939,28 @@ public class HomeActivity extends AppCompatActivity {
         String imgUrl = makePosterUrl(item.poster);
         if (imgUrl != null) { iv.setTag(imgUrl); }
         posterWrap.addView(iv);
+        // 占位 shimmer：高光带慢扫，showImage 到位后整体移除
+        View shimmer = new View(this);
+        shimmer.setTag("shimmer");
+        shimmer.setBackgroundResource(R.drawable.bg_shimmer);
+        posterWrap.addView(shimmer, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        android.view.animation.TranslateAnimation ta = new android.view.animation.TranslateAnimation(
+                android.view.animation.Animation.RELATIVE_TO_SELF, -1.5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 1.5f);
+        ta.setDuration(1400);
+        ta.setRepeatCount(android.view.animation.Animation.INFINITE);
+        shimmer.startAnimation(ta);
+        // 按压反馈：触摸收缩、抬起还原
+        card.setOnTouchListener((v, ev) -> {
+            int a = ev.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
+            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
+            }
+            return false;
+        });
 
         String vote = item.voteAverage;
         if (vote != null && !vote.isEmpty() && !"0".equals(vote) && !"0.0".equals(vote)) {
