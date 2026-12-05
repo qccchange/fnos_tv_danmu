@@ -568,17 +568,17 @@ public class HomeActivity extends AppCompatActivity {
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         hsv.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(10, 8, 10, 8);
+        row.setPadding(dp(5), dp(4), dp(5), dp(4));
 
         for (PlayListItem item : items) {
             View card = makeContinueCard(item);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    dp(240), ViewGroup.LayoutParams.WRAP_CONTENT);
+                    dp(150), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
@@ -625,8 +625,9 @@ public class HomeActivity extends AppCompatActivity {
         });
 
         RoundedImageView poster = new RoundedImageView(this);
+        // 2:3 竖版海报原比例：卡片内容宽 138dp（150-内边距12），高 = 138*1.5 = 207dp，几何上不裁切
         poster.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(135)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(207)));
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
         poster.setBackgroundColor(c(R.color.bg_input));
