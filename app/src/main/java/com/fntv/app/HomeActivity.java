@@ -2325,6 +2325,13 @@ public class HomeActivity extends AppCompatActivity {
         h.setTypeface(Typeface.DEFAULT_BOLD);
         content.addView(h);
 
+        // 季 pill 占位容器：异步回调只填占位，避免追加到 content 末尾（选集跑到页底）
+        final LinearLayout pillHost = new LinearLayout(this);
+        pillHost.setOrientation(LinearLayout.HORIZONTAL);
+        pillHost.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(pillHost);
+
         apiManager.getApi().getSeasonList(itemGuid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
             @Override
             public void onResponse(Call<ApiResponse<List<PlayListItem>>> call,
@@ -2358,7 +2365,7 @@ public class HomeActivity extends AppCompatActivity {
                     p.setOnClickListener(v -> navigateEpisodesFetch(season.guid, sn, item));
                     pills.addView(p);
                 }
-                content.addView(pills);
+                pillHost.addView(pills);
             }
             @Override public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {}
         });
