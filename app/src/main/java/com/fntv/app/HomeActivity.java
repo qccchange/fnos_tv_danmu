@@ -93,6 +93,8 @@ public class HomeActivity extends AppCompatActivity {
         List<PlayListItem> list;         // BROWSE_*/LIVE/EPISODES: 缓存列表
         PlayListItem item;               // DETAIL: 条目 / EPISODES: 原始条目
         PlayInfoResponse info;           // DETAIL: 详情数据
+        List<View> cachedViews;          // 离开帧时寄存的子视图：返回原样挂回，不重建不重刷
+        int cachedScrollY = -1;          // 寄存时的滚动位置
         String seasonGuid;               // EPISODES: 列表未加载时的取数来源
         int seasonNumber;                // EPISODES: 季号
         int total;                       // LIVE: 条目总数（标题计数）
@@ -265,7 +267,56 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     /** 按帧数据重建页面（幂等；异步帧渲染完成后把列表回填进帧，供返回/旋转复用） */
+    /** 帧类型对应的渲染容器 */
+    private LinearLayout containerFor(int type) {
+        return (type == NAV_BROWSE_LIB || type == NAV_LIB_MAIN) ? libraryContainer : moviesContainer;
+    }
+
+    private android.widget.ScrollView scrollParentOf(View v) {
+        android.view.ViewParent p = v.getParent();
+        while (p != null) {
+            if (p instanceof android.widget.ScrollView) return (android.widget.ScrollView) p;
+            p = p.getParent();
+        }
+        return null;
+    }
+
+    /** 进详情前寄存当前帧的子视图与滚动位置：返回时原样挂回，停留位置与焦点不丢 */
+    private void stashFrameViews(NavFrame f) {
+        LinearLayout cont = containerFor(f.type);
+        android.widget.ScrollView sv = scrollParentOf(cont);
+        f.cachedScrollY = sv != null ? sv.getScrollY() : -1;
+        List<View> saved = new ArrayList<>();
+        for (int i = cont.getChildCount() - 1; i >= 0; i--) {
+            View v = cont.getChildAt(i);
+            cont.removeView(v);
+            saved.add(0, v);
+        }
+        f.cachedViews = saved;
+    }
+
     private void renderFrame(NavFrame f) {
+        // 寄存恢复路径：视图树原样挂回，跳过重建/网络/滚动归零
+        if (f.cachedViews != null && !f.cachedViews.isEmpty()) {
+            LinearLayout cont = containerFor(f.type);
+            cont.removeAllViews();
+            for (View v : f.cachedViews) cont.addView(v);
+            if (f.cachedScrollY >= 0) {
+                final android.widget.ScrollView sv = scrollParentOf(cont);
+                if (sv != null) {
+                    // post() 会跑在 layout 之前被钳回 0；用一次性 PreDraw 在布局完成后恢复
+                    sv.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                        @Override public boolean onPreDraw() {
+                            sv.getViewTreeObserver().removeOnPreDrawListener(this);
+                            sv.scrollTo(0, f.cachedScrollY);
+                            return true;
+                        }
+                    });
+                }
+            }
+            restoreFocusIfNeeded();
+            return;
+        }
         switch (f.type) {
             case NAV_OVERVIEW:
                 showPanel(0);
@@ -1196,6 +1247,9 @@ public class HomeActivity extends AppCompatActivity {
 
     private void showDetail(PlayListItem item) {
         if (detailFetchPending) return;   // 加载中忽略重复点击，避免重复压栈
+        // 清空容器前先寄存当前帧视图与滚动位置（必须在 removeAllViews 之前）
+        NavFrame topFrame = navStack.peek();
+        if (topFrame != null) stashFrameViews(topFrame);
         showPanel(0);
         moviesContainer.removeAllViews();
         tvMoviesLoading.setVisibility(View.VISIBLE);
