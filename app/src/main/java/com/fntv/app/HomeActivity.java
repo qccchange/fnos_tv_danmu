@@ -70,8 +70,9 @@ public class HomeActivity extends AppCompatActivity {
     private boolean focusRestorePending;
     private final java.util.Map<String, View> focusViews = new java.util.HashMap<>();
     // Hero = 焦点镜像（tvOS TopShelf 契约）：上方大图恒等于最近聚焦的 shelf 卡片，自身不再是独立浏览模式
-    private ImageView carouselBg;
     private ImageView carouselFg;
+    private View carouselTint;
+    private LinearLayout carouselText;
     private TextView carouselTitle, carouselMeta;
 
 
@@ -714,29 +715,23 @@ public class HomeActivity extends AppCompatActivity {
         final FrameLayout root = (FrameLayout) box;
         root.removeAllViews();
 
-        carouselBg = new ImageView(this);
-        carouselBg.setLayoutParams(new FrameLayout.LayoutParams(
+        // 海报主导 hero：主色暗渐变底 + 左侧竖版海报 + 右侧文字锁版；不裁切、无模糊边
+        carouselTint = new View(this);
+        carouselTint.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        carouselBg.setBackgroundColor(c(R.color.bg_card));
-        root.addView(carouselBg);
+        carouselTint.setBackgroundColor(c(R.color.bg_dark));
+        root.addView(carouselTint);
 
-        // 前景完整海报：竖版原比例 FIT_CENTER，超宽 banner 不再裁切竖图
         carouselFg = new ImageView(this);
         carouselFg.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                dp(147), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
         carouselFg.setScaleType(ImageView.ScaleType.FIT_CENTER);
-
-        View scrim = new View(this);
-        scrim.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        scrim.setBackgroundResource(R.drawable.scrim_bottom);   // 宪法唯一底部 scrim（原 77/88 两配方归一为 88）
-        root.addView(scrim);
         root.addView(carouselFg);
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.BOTTOM | Gravity.START);
-        bottom.setPadding(dp(24), 0, dp(24), dp(22));
+        bottom.setPadding(dp(171), 0, dp(24), dp(22));
         bottom.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.BOTTOM));
@@ -756,7 +751,7 @@ public class HomeActivity extends AppCompatActivity {
         carouselMeta.setPadding(0, dp(4), 0, 0);
         bottom.addView(carouselMeta);
 
-
+        carouselText = bottom;
         root.addView(bottom);
 
         // 默认镜像第一个精选条目；“继续观看”加载完成后会被其首条覆盖（继续观看是第一优先位）
@@ -765,7 +760,7 @@ public class HomeActivity extends AppCompatActivity {
 
     /** hero 焦点镜像：聚焦哪张 shelf 卡，上方大图/标题/播放目标就变成谁 */
     private void mirrorHero(PlayListItem item) {
-        if (item == null || carouselBg == null || !carouselBg.isAttachedToWindow()) return;
+        if (item == null || carouselFg == null || !carouselFg.isAttachedToWindow()) return;
         carouselTitle.setText(formatContinueTitle(item));
         String vote = voteLabel(item);
         StringBuilder meta = new StringBuilder();
@@ -774,11 +769,55 @@ public class HomeActivity extends AppCompatActivity {
         if (!cat.isEmpty() && !"未分类".equals(cat)) { if (meta.length() > 0) meta.append("　"); meta.append(cat); }
         if (item.duration > 0) { if (meta.length() > 0) meta.append("  ·  "); meta.append(formatDuration(item.duration)); }
         carouselMeta.setText(meta.toString());
-        // 全幅槽位 = 模糊铺底（不需细节）+ 前景竖版海报（显示宽约 147dp，按 400 取图）
+        // 竖版海报左侧完整放置（显示宽 147dp，按 400 取图）；加载完成后提取主色铺底
         String url = makePosterUrl(item.poster, 400);
         if (url != null) {
-            SimpleImageLoader.loadBlur(url, carouselBg, apiManager.getClient());
-            if (carouselFg != null) SimpleImageLoader.load(url, carouselFg, apiManager.getClient());
+            SimpleImageLoader.load(url, carouselFg, apiManager.getClient(), this::applyHeroTint);
+        }
+    }
+
+    /** 海报主导 hero：提取主色铺底 + 槽位宽度跟随素材比例（竖版窄槽、横版宽槽），容器服从素材 */
+    private void applyHeroTint(android.graphics.Bitmap src) {
+        if (src == null || carouselTint == null) return;
+        try {
+            // 槽位宽度 = 带高 × 素材宽高比，封顶屏宽 45%；FIT_CENTER 下图片恰好填满槽位，无裁切无空边
+            int bw = src.getWidth();
+            int bh = src.getHeight();
+            float density = getResources().getDisplayMetrics().density;
+            int bandH = (int) (220 * density);
+            float aspect = bh > 0 ? (float) bw / bh : 2f / 3f;
+            int slotW = Math.min((int) (bandH * aspect),
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.45f));
+            if (slotW > 0 && carouselFg != null) {
+                carouselFg.getLayoutParams().width = slotW;
+                carouselFg.requestLayout();
+            }
+            if (carouselText != null) {
+                carouselText.setPadding(slotW + dp(24), 0, dp(24), dp(22));
+            }
+
+            android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(src, 8, 8, true);
+            int r = 0, g = 0, b = 0;
+            for (int y = 0; y < small.getHeight(); y++) {
+                for (int x = 0; x < small.getWidth(); x++) {
+                    int p = small.getPixel(x, y);
+                    r += (p >> 16) & 0xFF; g += (p >> 8) & 0xFF; b += p & 0xFF;
+                }
+            }
+            int n = small.getWidth() * small.getHeight();
+            r /= n; g /= n; b /= n;
+            int base = c(R.color.bg_dark);
+            int br = (base >> 16) & 0xFF, bg = (base >> 8) & 0xFF, bb = base & 0xFF;
+            // 30% 主色 + 70% 基色，再压暗到 80%：保证文字可读，主色只做氛围
+            int tr = (int) ((r * 0.30f + br * 0.70f) * 0.80f);
+            int tg = (int) ((g * 0.30f + bg * 0.70f) * 0.80f);
+            int tb = (int) ((b * 0.30f + bb * 0.70f) * 0.80f);
+            int left = 0xFF000000 | (tr << 16) | (tg << 8) | tb;
+            android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{left, base});
+            carouselTint.setBackground(gd);
+        } catch (Exception ignored) {
         }
     }
 
