@@ -33,6 +33,9 @@ import retrofit2.Response;
 public class HomeActivity extends AppCompatActivity {
 
     private Button tabMovies, tabLibrary, tabSettings;
+    private Button btnRefresh;
+    private boolean refreshing;
+    private final Handler refreshPollHandler = new Handler(Looper.getMainLooper());
     private View panelMovies, panelLibrary, panelSettings;
     private LinearLayout moviesContainer, libraryContainer;
     private View topFocusAnchor;   // 焦点链虚拟顶端锚（1px，容器内）：跨容器 override 会被 FocusFinder 丢弃，链只能终止于容器内目标
@@ -153,6 +156,8 @@ public class HomeActivity extends AppCompatActivity {
         tabMovies = findViewById(R.id.tabMovies);
         tabLibrary = findViewById(R.id.tabLibrary);
         tabSettings = findViewById(R.id.tabSettings);
+        btnRefresh = findViewById(R.id.btnRefresh);
+        btnRefresh.setOnClickListener(v -> refreshHome());
         panelMovies = findViewById(R.id.panelMovies);
         panelLibrary = findViewById(R.id.panelLibrary);
         panelSettings = findViewById(R.id.panelSettings);
@@ -227,6 +232,7 @@ public class HomeActivity extends AppCompatActivity {
 
     private void switchTab(int index) {
         int prevTab = currentTab;
+        if (btnRefresh != null) btnRefresh.setVisibility(index == 2 ? View.GONE : View.VISIBLE);
         // 已在该 Tab 的根页（无历史可清）：不重复重建
         if (index == prevTab && navStack.size() == 1) return;
         currentTab = index;
@@ -326,6 +332,28 @@ public class HomeActivity extends AppCompatActivity {
         if (navStack.size() <= 1) return;
         navStack.pop();
         renderFrame(navStack.peek());
+    }
+
+    /** 顶部刷新：重拉当前 Tab 数据；按钮显示刷新状态，直至加载完成或 8s 超时 */
+    private void refreshHome() {
+        if (refreshing || currentTab == 2) return;
+        refreshing = true;
+        btnRefresh.setText("⟳  刷新中");
+        if (currentTab == 0) loadOverview();
+        else loadMediaLibraries();
+        refreshPoll(0);
+    }
+
+    private void refreshPoll(final int tries) {
+        boolean done = currentTab == 0 ? overviewBuilt
+                : (tvLibraryEmpty.getVisibility() == View.VISIBLE || libraryContainer.getChildCount() > 0);
+        if (done || tries >= 26) { stopRefresh(); return; }
+        refreshPollHandler.postDelayed(() -> refreshPoll(tries + 1), 300);
+    }
+
+    private void stopRefresh() {
+        refreshing = false;
+        btnRefresh.setText("⟳  刷新");
     }
 
     /** 进入媒体库浏览页（同层重复点击不重复压栈） */

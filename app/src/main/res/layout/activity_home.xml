@@ -13,6 +13,9 @@ DPAD 遥控器友好
     android:orientation="vertical">
 
     <!-- ========== 顶部 TabRow ========== -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
     <LinearLayout
         android:id="@+id/tabBar"
         android:layout_gravity="center_horizontal"
@@ -61,12 +64,29 @@ DPAD 遥控器友好
             android:background="@drawable/selector_tab_top"
             android:focusable="true"
             android:nextFocusLeft="@+id/tabLibrary"
+            android:nextFocusRight="@+id/btnRefresh"
             android:text="⚙  设置"
             android:textAllCaps="false"
             android:textColor="@color/tab_text"
             android:textSize="@dimen/tv_text_caption" />
 
     </LinearLayout>
+
+    <Button
+        android:id="@+id/btnRefresh"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/selector_tab_top"
+        android:focusable="true"
+        android:nextFocusLeft="@+id/tabSettings"
+        android:text="⟳  刷新"
+        android:textAllCaps="false"
+        android:textColor="@color/tab_text"
+        android:textSize="@dimen/tv_text_caption" />
+
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"
