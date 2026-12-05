@@ -148,7 +148,8 @@ public class HomeActivity extends AppCompatActivity {
 
         tvMoviesLoading.setVisibility(View.VISIBLE);
         tvMoviesLoading.setText("正在加载媒体库...");
-        switchTab(0);
+        switchTab(pendingTab >= 0 ? pendingTab : 0);
+        pendingTab = -1;
     }
 
 
@@ -2849,6 +2850,28 @@ public class HomeActivity extends AppCompatActivity {
     // ==================== 设置 ====================
 
 
+    /** 设置变更触发 recreate 后恢复的 Tab：留在设置页而非跳回首页 */
+    private static int pendingTab = -1;
+
+    private void recreateForSetting() {
+        pendingTab = currentTab;
+        recreate();
+    }
+
+    /** 选项弹窗：TV 方向键可选，选完回调应用并原地刷新 */
+    public interface OptionPick { void onPick(int idx); }
+
+    private void showOptionDialog(String title, String[] names, int curIdx, final OptionPick pick) {
+        androidx.appcompat.app.AlertDialog.Builder b =
+                new androidx.appcompat.app.AlertDialog.Builder(this);
+        b.setTitle(title);
+        b.setSingleChoiceItems(names, curIdx, (dialog, which) -> {
+            dialog.dismiss();
+            pick.onPick(which);
+        });
+        b.show();
+    }
+
     private void setupSettings() {
         tvSettingUsername.setText("用户名: " + prefs.getString("user", ""));
 
@@ -2856,12 +2879,15 @@ public class HomeActivity extends AppCompatActivity {
         TextView tvThemeValue = findViewById(R.id.tvThemeValue);
         tvThemeValue.setText("light".equals(prefs.getString("theme_mode", "dark")) ? "浅色" : "深色");
         findViewById(R.id.rlThemeSetting).setOnClickListener(v -> {
-            boolean toLight = !"light".equals(prefs.getString("theme_mode", "dark"));
-            prefs.edit().putString("theme_mode", toLight ? "light" : "dark").apply();
-            AppCompatDelegate.setDefaultNightMode(toLight
-                    ? AppCompatDelegate.MODE_NIGHT_NO
-                    : AppCompatDelegate.MODE_NIGHT_YES);
-            recreate();
+            showOptionDialog("主题", new String[]{"深色", "浅色"},
+                    "light".equals(prefs.getString("theme_mode", "dark")) ? 1 : 0, idx -> {
+                boolean toLight = idx == 1;
+                prefs.edit().putString("theme_mode", toLight ? "light" : "dark").apply();
+                AppCompatDelegate.setDefaultNightMode(toLight
+                        ? AppCompatDelegate.MODE_NIGHT_NO
+                        : AppCompatDelegate.MODE_NIGHT_YES);
+                recreateForSetting();
+            });
         });
 
         // 字体缩放：主流 TV 提供 0.9x ~ 1.5x 五档
@@ -2870,13 +2896,17 @@ public class HomeActivity extends AppCompatActivity {
         final float currentScale = prefs.getFloat("font_scale", 1f);
         tvFontSizeValue.setText(String.format("%.1fx", currentScale));
         findViewById(R.id.rlFontSize).setOnClickListener(v -> {
+            float cur = prefs.getFloat("font_scale", 1f);
             int idx = 0;
             for (int i = 0; i < fontScales.length; i++) {
-                if (Math.abs(fontScales[i] - currentScale) < 0.01f) { idx = i; break; }
+                if (Math.abs(fontScales[i] - cur) < 0.01f) { idx = i; break; }
             }
-            float next = fontScales[(idx + 1) % fontScales.length];
-            prefs.edit().putFloat("font_scale", next).apply();
-            recreate();
+            String[] names = new String[fontScales.length];
+            for (int i = 0; i < fontScales.length; i++) names[i] = String.format("%.1fx", fontScales[i]);
+            showOptionDialog("字体大小", names, idx, p -> {
+                prefs.edit().putFloat("font_scale", fontScales[p]).apply();
+                recreateForSetting();
+            });
         });
 
         // 强调色（种子色）
@@ -2889,9 +2919,13 @@ public class HomeActivity extends AppCompatActivity {
         final int currentSeedIdx = seedIdx;
         tvSeedValue.setText(seedNames[currentSeedIdx]);
         findViewById(R.id.rlSeedColor).setOnClickListener(v -> {
-            int next = (currentSeedIdx + 1) % seeds.length;
-            prefs.edit().putString("theme_seed", seeds[next]).apply();
-            recreate();
+            String curSeedNow = prefs.getString("theme_seed", "green");
+            int sIdx = 0;
+            for (int i = 0; i < seeds.length; i++) if (seeds[i].equals(curSeedNow)) { sIdx = i; break; }
+            showOptionDialog("强调色", seedNames, sIdx, p -> {
+                prefs.edit().putString("theme_seed", seeds[p]).apply();
+                recreateForSetting();
+            });
         });
         String d = prefs.getString(PREF_DECODER, "hardware");
         tvDecoderValue.setText("hardware".equals(d) ? "硬解" : "软解");
