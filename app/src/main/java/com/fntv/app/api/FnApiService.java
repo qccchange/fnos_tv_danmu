@@ -44,6 +44,9 @@ public interface FnApiService {
     @POST("api/v1/item/list")
     Call<ApiResponse<ItemListResponse>> getItemList(@Body ItemListRequest req);
 
+    @POST("api/v1/item/list")
+    Call<ApiResponse<ItemListResponse>> getItemListRaw(@Body Object req);
+
     @GET("api/v1/episode/list/{id}")
     Call<ApiResponse<List<PlayListItem>>> getEpisodeList(@Path("id") String id);
 

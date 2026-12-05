@@ -2118,12 +2118,13 @@ public class HomeActivity extends AppCompatActivity {
             base.add(resolved);
         }
 
-        // 请求形状与已验证的库浏览一致（exclude=true + create_time DESC）；
-        // browseFolder 的 exclude=false + sort_title 服务端返回空，弃用
-        ItemListRequest req = new ItemListRequest(folder.guid,
-                Arrays.asList("Movie", "TV", "Directory", "Video", "Episode"),
-                true, "create_time", "DESC", 10000);
-        apiManager.getApi().getItemList(req)
+        // 子节点键是 parent_guid（服务端契约：ancestor_guid 仅库根可用，文件夹节点返回 0）；
+        // 直接子项含子文件夹，子文件夹递归进详情，不做全子树递归展平
+        // 与已验证探针形状一致：仅 parent_guid + page_size；附加 tags/exclude 会被服务端滤空
+        java.util.Map<String, Object> req = new java.util.HashMap<>();
+        req.put("parent_guid", folder.guid);
+        req.put("page_size", 10000);
+        apiManager.getApi().getItemListRaw(req)
                 .enqueue(new Callback<ApiResponse<ItemListResponse>>() {
                     @Override
                     public void onResponse(Call<ApiResponse<ItemListResponse>> call,
