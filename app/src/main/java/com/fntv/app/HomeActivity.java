@@ -2008,18 +2008,19 @@ public class HomeActivity extends AppCompatActivity {
                 if (info.item.mediaStream.colorRangeType != null && !info.item.mediaStream.colorRangeType.isEmpty())
                     chipRow.addView(makeInfoChip(info.item.mediaStream.colorRangeType.get(0)));
             }
-            infoCol = new LinearLayout(this);
-            infoCol.setOrientation(LinearLayout.VERTICAL);
-            // 窄栏内横排 chips 会被压成竖字：改纵向堆叠
-            chipRow.setOrientation(LinearLayout.VERTICAL);
-            for (int ci = 0; ci < chipRow.getChildCount(); ci++) {
-                View chip = chipRow.getChildAt(ci);
-                LinearLayout.LayoutParams clp =
-                        (LinearLayout.LayoutParams) chip.getLayoutParams();
-                clp.setMargins(0, 0, 0, dp(6));
-                chip.setLayoutParams(clp);
+            // chips 保持横排：hero 下套滚动行整宽展示，不挤右栏
+            if (chipRow.getChildCount() > 0) {
+                chipRow.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                android.widget.HorizontalScrollView chipScroll =
+                        new android.widget.HorizontalScrollView(this);
+                chipScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                chipScroll.setHorizontalScrollBarEnabled(false);
+                chipScroll.addView(chipRow);
+                content.addView(chipScroll);
+                content.addView(makeSpacer(12));
             }
-            if (chipRow.getChildCount() > 0) infoCol.addView(chipRow);
         } else {
             // 竖屏（手机兜底）：保留标题 + 单串元信息卡
             LinearLayout metaCard = new LinearLayout(this);
@@ -2080,6 +2081,13 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         // 简介卡片（限制最大高度，防过长遮挡播放按钮）
+        // 媒体信息：只对携带具体 media_guid 的单项（电影/视频/单集）成立；TV 聚合项 media_guid 为空自然跳过
+        // 先于简介/双栏布局构建，否则双栏判断时 infoCol 仍为 null
+        if (info.mediaGuid != null && !info.mediaGuid.isEmpty()) {
+            infoCol = new LinearLayout(this);
+            infoCol.setOrientation(LinearLayout.VERTICAL);
+            loadMediaSpecCard(infoCol, info.mediaGuid);
+        }
         String overview = info.item != null && info.item.overview != null
                 ? info.item.overview : item.overview;
         if (overview != null && !overview.isEmpty()) {
@@ -2099,7 +2107,8 @@ public class HomeActivity extends AppCompatActivity {
 
             androidx.core.widget.NestedScrollView ovScroll = new androidx.core.widget.NestedScrollView(this);
             ovScroll.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, heroMode ? dp(112) : 300));
+                    ViewGroup.LayoutParams.MATCH_PARENT, heroMode
+                            ? ViewGroup.LayoutParams.MATCH_PARENT : 300));
             ovScroll.setFocusable(true);
             ovScroll.setFocusableInTouchMode(true);
             ovScroll.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
@@ -2146,9 +2155,9 @@ public class HomeActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 rowH.setOrientation(LinearLayout.HORIZONTAL);
                 overviewCard.setLayoutParams(new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 3));
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, 3));
                 LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 2);
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, 2);
                 ilp.setMargins(dp(12), 0, 0, 0);
                 infoCol.setLayoutParams(ilp);
                 rowH.addView(overviewCard);
@@ -2165,9 +2174,6 @@ public class HomeActivity extends AppCompatActivity {
             }
         }
 
-        // 媒体信息：只对携带具体 media_guid 的单项（电影/视频/单集）成立；TV 聚合项 media_guid 为空自然跳过
-        if (info.mediaGuid != null && !info.mediaGuid.isEmpty())
-            loadMediaSpecCard(infoCol != null ? infoCol : content, info.mediaGuid);
         if (infoCol != null && infoCol.getParent() == null && infoCol.getChildCount() > 0) {
             content.addView(infoCol);
             content.addView(makeSpacer(12));
