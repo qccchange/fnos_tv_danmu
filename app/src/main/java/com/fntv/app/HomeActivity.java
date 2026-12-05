@@ -35,7 +35,6 @@ public class HomeActivity extends AppCompatActivity {
     private Button tabMovies, tabLibrary, tabSettings;
     private Button btnRefresh;
     private boolean refreshing;
-    private long lastNavKeyUptime;
     private final Handler refreshPollHandler = new Handler(Looper.getMainLooper());
     private View panelMovies, panelLibrary, panelSettings;
     private LinearLayout moviesContainer, libraryContainer;
@@ -214,34 +213,12 @@ public class HomeActivity extends AppCompatActivity {
     }
 
 
-    /** 用户方向键时间戳：区分“用户切页”与“框架焦点回落”（后者不切页） */
-    @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            int k = e.getKeyCode();
-            if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN
-                    || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                lastNavKeyUptime = android.os.SystemClock.uptimeMillis();
-            }
-        }
-        return super.dispatchKeyEvent(e);
-    }
-
     private void setupTabs() {
         tabMovies.setOnClickListener(v -> switchTab(0));
         tabLibrary.setOnClickListener(v -> switchTab(1));
         tabSettings.setOnClickListener(v -> switchTab(2));
 
-        // TV 规范：焦点移到 Tab 即切换页面（点击仍保留）
-        View.OnFocusChangeListener tabFocus = (v, hasFocus) -> {
-            if (!hasFocus) return;
-            // 焦点增益非用户方向键引起（框架回落/程序请求）→ 不切页，避免进库浏览被跳回首页
-            if (android.os.SystemClock.uptimeMillis() - lastNavKeyUptime > 400) return;
-            int idx = v == tabMovies ? 0 : (v == tabLibrary ? 1 : 2);
-            if (idx != currentTab) switchTab(idx);
-        };
-        tabMovies.setOnFocusChangeListener(tabFocus);
-        tabLibrary.setOnFocusChangeListener(tabFocus);
-        tabSettings.setOnFocusChangeListener(tabFocus);
+        // 导航模型：按钮式点击切页（ENTER/触摸）；焦点只移动不切页，杜绝焦点劫持类跳页
     }
 
 
@@ -353,7 +330,7 @@ public class HomeActivity extends AppCompatActivity {
     private void refreshHome() {
         if (refreshing || currentTab == 2) return;
         refreshing = true;
-        btnRefresh.setText("⟳  刷新中");
+        btnRefresh.setText("刷新中");
         if (currentTab == 0) loadOverview();
         else loadMediaLibraries();
         refreshPoll(0);
@@ -368,7 +345,7 @@ public class HomeActivity extends AppCompatActivity {
 
     private void stopRefresh() {
         refreshing = false;
-        btnRefresh.setText("⟳  刷新");
+        btnRefresh.setText("刷新");
     }
 
     /** 进入媒体库浏览页（同层重复点击不重复压栈） */
