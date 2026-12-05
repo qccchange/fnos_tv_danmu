@@ -315,6 +315,8 @@ public class HomeActivity extends AppCompatActivity {
                 }
             }
             restoreFocusIfNeeded();
+            // 寄存期间加载链随旧容器死掉：挂回后重启懒加载，缓存命中直出、未命中续链
+            loadImagesLazily(cont, 0);
             return;
         }
         switch (f.type) {
