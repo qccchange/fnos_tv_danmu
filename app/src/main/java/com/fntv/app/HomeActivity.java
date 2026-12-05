@@ -506,6 +506,19 @@ public class HomeActivity extends AppCompatActivity {
             previewBox.setOrientation(LinearLayout.VERTICAL);
             previewBox.setPadding(6, 0, 6, 0);
             previewBox.setTag("preview_" + lib.guid);
+            LinearLayout skRow = new LinearLayout(this);
+            skRow.setOrientation(LinearLayout.HORIZONTAL);
+            skRow.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            for (int k = 0; k < 6; k++) {
+                skRow.addView(makeSkeletonCard());
+                if (k < 5) {
+                    View sp = new View(this);
+                    sp.setLayoutParams(new LinearLayout.LayoutParams(dp(10), 1));
+                    skRow.addView(sp);
+                }
+            }
+            previewBox.addView(skRow);
             moviesContainer.addView(previewBox);
             moviesContainer.addView(makeSpacer(16));
         }
@@ -2889,6 +2902,49 @@ public class HomeActivity extends AppCompatActivity {
     }
 
 
+    /** 货架加载占位：海报位 + 双灰条 + shimmer，fillPreview 时被真实卡片替换 */
+    private View makeSkeletonCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_media_card);
+        card.setPadding(6, 6, 6, 6);
+        card.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(104), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout pw = new FrameLayout(this);
+        pw.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(156)));
+        View ph = new View(this);
+        ph.setBackgroundResource(R.drawable.bg_poster_placeholder);
+        pw.addView(ph);
+        View shimmer = new View(this);
+        shimmer.setBackgroundResource(R.drawable.bg_shimmer);
+        pw.addView(shimmer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        android.view.animation.TranslateAnimation ta = new android.view.animation.TranslateAnimation(
+                android.view.animation.Animation.RELATIVE_TO_SELF, -1.5f,
+                android.view.animation.Animation.RELATIVE_TO_SELF, 1.5f);
+        ta.setDuration(1400);
+        ta.setRepeatCount(android.view.animation.Animation.INFINITE);
+        shimmer.startAnimation(ta);
+        card.addView(pw);
+
+        int barColor = 0x22FFFFFF;
+        for (int w : new int[]{0, 1}) {
+            View bar = new View(this);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    w == 0 ? ViewGroup.LayoutParams.MATCH_PARENT : dp(60), dp(10));
+            blp.setMargins(2, 8, 0, 0);
+            android.graphics.drawable.GradientDrawable bd = new android.graphics.drawable.GradientDrawable();
+            bd.setCornerRadius(dp(5));
+            bd.setColor(barColor);
+            bar.setLayoutParams(blp);
+            bar.setBackground(bd);
+            card.addView(bar);
+        }
+        return card;
+    }
+
     private View makeLibCard(MediaDbItem lib) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -3190,6 +3246,14 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupSettings() {
         tvSettingUsername.setText("用户名: " + prefs.getString("user", ""));
+        // 右侧值统一 chip 形态
+        for (int vid : new int[]{R.id.tvThemeValue, R.id.tvFontSizeValue, R.id.tvSeedValue,
+                R.id.tvDecoderValue, R.id.tvSeekStepValue, R.id.tvBufferTimeValue}) {
+            View v = findViewById(vid);
+            if (v == null) continue;
+            v.setBackgroundResource(R.drawable.bg_chip);
+            v.setPadding(dp(12), dp(4), dp(12), dp(4));
+        }
 
         // 主题：深色默认 / 浅色可选
         TextView tvThemeValue = findViewById(R.id.tvThemeValue);
@@ -3661,7 +3725,12 @@ public class HomeActivity extends AppCompatActivity {
         android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
         badgeBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
         badgeBg.setCornerRadius(r);
-        badgeBg.setColor(badgeColor);
+        int br = (badgeColor >> 16) & 0xFF, bg2 = (badgeColor >> 8) & 0xFF, bb = badgeColor & 0xFF;
+        int light = 0xFF000000 | ((br + (255 - br) / 4) << 16)
+                | ((bg2 + (255 - bg2) / 4) << 8) | (bb + (255 - bb) / 4);
+        int dark = 0xFF000000 | ((br * 7) / 10 << 16) | ((bg2 * 7) / 10 << 8) | (bb * 7) / 10;
+        badgeBg.setColors(new int[]{light, badgeColor, dark});
+        badgeBg.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
         TextView channelBadge = new TextView(this);
         channelBadge.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 280));
