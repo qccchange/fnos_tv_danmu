@@ -2662,9 +2662,11 @@ public class HomeActivity extends AppCompatActivity {
     private void restoreFocusIfNeeded() {
         if (!focusRestorePending || lastFocusedTag == null) return;
         View target = focusViews.get(lastFocusedTag);
-        if (target != null) {
+        // 目标卡可能属于隐藏面板（如影视卡 vs 媒体库浏览页）：对 GONE 视图 requestFocus 会失败，
+        // 焦点回落到顶部 Tab 触发“焦点即切页”，表现为进库浏览被跳回首页。不可见则不恢复，留待回面板时再恢复。
+        if (target != null && target.isShown()) {
             focusRestorePending = false;
-            target.post(() -> target.requestFocus());
+            target.post(() -> { if (target.isShown()) target.requestFocus(); });
         }
     }
 
