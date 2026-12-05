@@ -71,6 +71,7 @@ public class HomeActivity extends AppCompatActivity {
     private final java.util.Map<String, View> focusViews = new java.util.HashMap<>();
     // Hero = 焦点镜像（tvOS TopShelf 契约）：上方大图恒等于最近聚焦的 shelf 卡片，自身不再是独立浏览模式
     private ImageView carouselBg;
+    private ImageView carouselFg;
     private TextView carouselTitle, carouselMeta;
 
 
@@ -716,15 +717,21 @@ public class HomeActivity extends AppCompatActivity {
         carouselBg = new ImageView(this);
         carouselBg.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        carouselBg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         carouselBg.setBackgroundColor(c(R.color.bg_card));
         root.addView(carouselBg);
+
+        // 前景完整海报：竖版原比例 FIT_CENTER，超宽 banner 不再裁切竖图
+        carouselFg = new ImageView(this);
+        carouselFg.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        carouselFg.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
         View scrim = new View(this);
         scrim.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         scrim.setBackgroundResource(R.drawable.scrim_bottom);   // 宪法唯一底部 scrim（原 77/88 两配方归一为 88）
         root.addView(scrim);
+        root.addView(carouselFg);
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
@@ -767,10 +774,11 @@ public class HomeActivity extends AppCompatActivity {
         if (!cat.isEmpty() && !"未分类".equals(cat)) { if (meta.length() > 0) meta.append("　"); meta.append(cat); }
         if (item.duration > 0) { if (meta.length() > 0) meta.append("  ·  "); meta.append(formatDuration(item.duration)); }
         carouselMeta.setText(meta.toString());
-        String url = makePosterUrl(item.poster, 1920);   // 全幅槽位按显示宽度取图
+        // 全幅槽位 = 模糊铺底（不需细节）+ 前景竖版海报（显示宽约 147dp，按 400 取图）
+        String url = makePosterUrl(item.poster, 400);
         if (url != null) {
-            carouselBg.setTag(url);
-            SimpleImageLoader.load(url, carouselBg, apiManager.getClient());
+            SimpleImageLoader.loadBlur(url, carouselBg, apiManager.getClient());
+            if (carouselFg != null) SimpleImageLoader.load(url, carouselFg, apiManager.getClient());
         }
     }
 
