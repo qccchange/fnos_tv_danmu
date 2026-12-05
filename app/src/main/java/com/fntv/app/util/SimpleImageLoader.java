@@ -27,9 +27,6 @@ public class SimpleImageLoader {
         }
     };
 
-    /** 位图回调：用于主色提取等派生用途 */
-    public interface BitmapListener { void onBitmap(Bitmap bmp); }
-
     /** 加载图片（使用 OkHttpClient，自动携带认证头） */
     public static void load(String url, ImageView view, OkHttpClient client) {
         if (url == null || url.isEmpty()) {
@@ -46,23 +43,6 @@ public class SimpleImageLoader {
 
         // Android 4.4 AsyncTask 默认串行，用线程池实现并行下载
         new ImageLoadTask(view, client).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
-    }
-
-    /** 加载图片并在拿到位图后回调（缓存命中即时回调，下载完成异步回调） */
-    public static void load(String url, ImageView view, OkHttpClient client, BitmapListener listener) {
-        if (url == null || url.isEmpty()) {
-            view.setImageBitmap(null);
-            view.setBackgroundColor(c(view.getContext(), R.color.bg_placeholder));
-            if (listener != null) listener.onBitmap(null);
-            return;
-        }
-        Bitmap cached = cache.get(url);
-        if (cached != null) {
-            showImage(view, cached);
-            if (listener != null) listener.onBitmap(cached);
-            return;
-        }
-        new ImageLoadTask(view, client, listener).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
     }
 
     public static void clearCache() {
@@ -157,16 +137,10 @@ public class SimpleImageLoader {
     private static class ImageLoadTask extends AsyncTask<String, Void, Bitmap> {
         private final ImageView imageView;
         private final OkHttpClient client;
-        private final BitmapListener listener;
 
         ImageLoadTask(ImageView imageView, OkHttpClient client) {
-            this(imageView, client, null);
-        }
-
-        ImageLoadTask(ImageView imageView, OkHttpClient client, BitmapListener listener) {
             this.imageView = imageView;
             this.client = client;
-            this.listener = listener;
         }
 
         @Override
@@ -225,7 +199,6 @@ public class SimpleImageLoader {
             } else {
                 imageView.setBackgroundColor(c(imageView.getContext(), R.color.bg_placeholder));
             }
-            if (listener != null) listener.onBitmap(bitmap);
         }
     }
 
