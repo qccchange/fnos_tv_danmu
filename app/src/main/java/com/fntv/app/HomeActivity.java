@@ -788,7 +788,7 @@ public class HomeActivity extends AppCompatActivity {
             public void onClick(View v) {
                 launchPlayer(fi.guid, fi.title, fi.tvTitle != null ? fi.tvTitle : "",
                         fi.episodeNumber, fi.poster, fi.getCategoryLabel(),
-                        fi.ts, fi.duration, fi.parentGuid);
+                        fi.ts, fi.duration, fi.parentGuid, fi.type);
             }
         });
 
@@ -970,8 +970,17 @@ public class HomeActivity extends AppCompatActivity {
         iv.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
         String imgUrl = makePosterUrl(item.poster);
         if (imgUrl != null) { iv.setTag(imgUrl); }
+        // 文件夹无海报：中心放文件夹字形，避免空卡
+        boolean folderNoPoster = imgUrl == null
+                && ("Directory".equals(item.type) || "Folder".equals(item.type));
+        if (folderNoPoster) {
+            iv.setScaleType(ImageView.ScaleType.CENTER);
+            iv.setImageResource(R.drawable.ic_folder_glyph);
+            iv.setPadding(dp(40), dp(40), dp(40), dp(40));
+        }
         posterWrap.addView(iv);
         // 占位 shimmer：高光带慢扫，showImage 到位后整体移除
+        if (!folderNoPoster) {
         View shimmer = new View(this);
         shimmer.setTag("shimmer");
         shimmer.setBackgroundResource(R.drawable.bg_shimmer);
@@ -983,6 +992,7 @@ public class HomeActivity extends AppCompatActivity {
         ta.setDuration(1400);
         ta.setRepeatCount(android.view.animation.Animation.INFINITE);
         shimmer.startAnimation(ta);
+        }
         // 按压反馈：触摸收缩、抬起还原
         card.setOnTouchListener((v, ev) -> {
             int a = ev.getActionMasked();
@@ -1296,6 +1306,12 @@ public class HomeActivity extends AppCompatActivity {
 
     private void launchPlayer(String guid, String title, String tvTitle, int epNum,
                               String poster, String cat, long ts, long dur, String parentGuid) {
+        launchPlayer(guid, title, tvTitle, epNum, poster, cat, ts, dur, parentGuid, null);
+    }
+
+    private void launchPlayer(String guid, String title, String tvTitle, int epNum,
+                              String poster, String cat, long ts, long dur, String parentGuid,
+                              String itemType) {
         EpisodeManager.pendingExternal = pendingFolderPlaylist;
         pendingFolderPlaylist = null;
         Intent intent = new Intent(this, PlayerActivity.class);
@@ -1308,6 +1324,7 @@ public class HomeActivity extends AppCompatActivity {
         intent.putExtra("ts", ts);
         intent.putExtra("duration", dur);
         if (parentGuid != null) intent.putExtra("parent_guid", parentGuid);
+        if (itemType != null) intent.putExtra("item_type", itemType);
         startActivity(intent);
     }
 
@@ -1868,7 +1885,7 @@ public class HomeActivity extends AppCompatActivity {
             final String pParentGuid = info.parentGuid != null && !info.parentGuid.isEmpty()
                     ? info.parentGuid : item.parentGuid;
             playBtn.setOnClickListener(v ->
-                    launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, hTs, hDur, pParentGuid));
+                    launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, hTs, hDur, pParentGuid, hType));
             ctaRow.addView(playBtn);
 
             // 本地收藏（不写服务器，明确提示）——与主行动同排，圆形幽灵键尺寸一致
@@ -2264,7 +2281,7 @@ public class HomeActivity extends AppCompatActivity {
             Object tag = playBtn.getTag();
             long finalDur = tag instanceof Long ? (Long) tag : pDur;
             if (strictFolder) pendingFolderPlaylist = sortedFolderRows();
-            launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, pTs, finalDur, pParentGuid);
+            launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, pTs, finalDur, pParentGuid, item.type);
         });
         playFrame.addView(playBtn);
         content.addView(playFrame);
@@ -2501,7 +2518,7 @@ public class HomeActivity extends AppCompatActivity {
         launchPlayer(child.guid, child.title,
                 child.tvTitle != null ? child.tvTitle : "",
                 child.episodeNumber, child.poster, child.getCategoryLabel(),
-                child.ts, child.duration, child.parentGuid);
+                child.ts, child.duration, child.parentGuid, child.type);
     }
 
     /** 子项点击：文件夹递归进详情，可播放项直接起播 */

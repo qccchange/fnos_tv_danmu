@@ -72,7 +72,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
     };
-    private String itemGuid, baseUrl, itemTitle, itemTV, itemPoster, itemCategory, parentGuid;
+    private String itemGuid, baseUrl, itemTitle, itemTV, itemPoster, itemCategory, parentGuid, itemType;
     private long itemDuration;
     private FnApiManager apiManager;
     private String mediaGuid, videoGuid, audioGuid, subtitleGuid, resolution;
@@ -151,6 +151,7 @@ public class PlayerActivity extends AppCompatActivity {
         itemPoster = getIntent().getStringExtra("poster");
         itemCategory = getIntent().getStringExtra("category");
         parentGuid = getIntent().getStringExtra("parent_guid");
+        itemType = getIntent().getStringExtra("item_type");
 
         playerView = findViewById(R.id.playerView);
         tvBuffering = findViewById(R.id.tvBuffering);
@@ -381,8 +382,32 @@ public class PlayerActivity extends AppCompatActivity {
         if (savedBright != 100) applyBrightness(savedBright);
         applyHdrMode();
         // 文件夹顺序播放：注入外部播放列表（launch 方经 pendingExternal 传入）
+        Log.d(TAG, "externalInject: pending="
+                + (EpisodeManager.pendingExternal != null ? EpisodeManager.pendingExternal.size() : 0)
+                + " cat=" + itemCategory + " type=" + itemType + " parent=" + parentGuid + " guid=" + itemGuid);
         if (EpisodeManager.pendingExternal != null && !EpisodeManager.pendingExternal.isEmpty()) {
             episodeManager.setExternalPlaylist(EpisodeManager.pendingExternal, itemGuid);
+        } else if ("Video".equals(itemType) && parentGuid != null && !parentGuid.isEmpty()) {
+            // 其他入口（继续观看/搜索等）播文件夹视频：按 parent_guid 回填同目录播放列表
+            java.util.Map<String, Object> req = new java.util.HashMap<>();
+            req.put("parent_guid", parentGuid);
+            req.put("page_size", 10000);
+            apiManager.getApi().getItemListRaw(req)
+                    .enqueue(new retrofit2.Callback<ApiResponse<ItemListResponse>>() {
+                        @Override
+                        public void onResponse(retrofit2.Call<ApiResponse<ItemListResponse>> call,
+                                               retrofit2.Response<ApiResponse<ItemListResponse>> resp) {
+                            if (resp.isSuccessful() && resp.body() != null && resp.body().data != null
+                                    && resp.body().data.list != null && !resp.body().data.list.isEmpty()
+                                    && episodeManager != null) {
+                                episodeManager.setExternalPlaylist(resp.body().data.list, itemGuid);
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(retrofit2.Call<ApiResponse<ItemListResponse>> call, Throwable t) {
+                        }
+                    });
         }
         btnEpisodeList.setOnClickListener(v -> episodeManager.showPicker());
         btnNextEp.setOnClickListener(v -> episodeManager.playNext());
