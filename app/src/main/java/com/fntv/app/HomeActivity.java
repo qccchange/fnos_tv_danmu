@@ -3143,18 +3143,37 @@ public class HomeActivity extends AppCompatActivity {
 
         ImageView iv = targets.get(index);
         Object tag = iv.getTag();
+        boolean cacheHit = false;
         if (tag instanceof String) {
             String url = (String) tag;
             if (url.startsWith("http")) {
                 if (url.endsWith("#blur")) {
-                    SimpleImageLoader.loadBlur(url.substring(0, url.length() - 5), iv, apiManager.getClient());
+                    android.graphics.Bitmap cb = SimpleImageLoader.getCachedBlur(url.substring(0, url.length() - 5));
+                    if (cb != null) {
+                        iv.setScaleType(ImageView.ScaleType.FIT_XY);
+                        iv.setImageBitmap(cb);
+                        cacheHit = true;
+                    } else {
+                        SimpleImageLoader.loadBlur(url.substring(0, url.length() - 5), iv, apiManager.getClient());
+                    }
                 } else {
-                    SimpleImageLoader.load(url, iv, apiManager.getClient());
+                    android.graphics.Bitmap cb = SimpleImageLoader.getCached(url);
+                    if (cb != null) {
+                        iv.setImageBitmap(cb);
+                        cacheHit = true;
+                    } else {
+                        SimpleImageLoader.load(url, iv, apiManager.getClient());
+                    }
                 }
             }
         }
         final int next = index + 1;
         if (next < targets.size()) {
+            if (cacheHit) {
+                // 缓存命中零成本：同步推进，不节流
+                loadImagesLazily(container, next);
+                return;
+            }
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                 @Override
                 public void run() { loadImagesLazily(container, next); }

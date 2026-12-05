@@ -20,7 +20,7 @@ import okhttp3.Response;
 public class SimpleImageLoader {
 
     private static final String TAG = "ImageLoader";
-    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap bitmap) {
             return bitmap.getByteCount();
@@ -37,12 +37,21 @@ public class SimpleImageLoader {
 
         Bitmap cached = cache.get(url);
         if (cached != null) {
-            showImage(view, cached);
+            showImage(view, cached, false);
             return;
         }
 
         // Android 4.4 AsyncTask 默认串行，用线程池实现并行下载
         new ImageLoadTask(view, client).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
+    }
+
+    /** 缓存直读：命中即同步出图，跳过懒加载节流链（重建帧时消除渐进刷新感） */
+    public static android.graphics.Bitmap getCached(String url) {
+        return url != null ? cache.get(url) : null;
+    }
+
+    public static android.graphics.Bitmap getCachedBlur(String url) {
+        return url != null ? cache.get(url + "#blur") : null;
     }
 
     public static void clearCache() {
@@ -60,7 +69,7 @@ public class SimpleImageLoader {
         Bitmap cached = cache.get(key);
         if (cached != null) {
             view.setScaleType(ImageView.ScaleType.FIT_XY);
-            showImage(view, cached);
+            showImage(view, cached, false);
             return;
         }
         view.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -73,8 +82,9 @@ public class SimpleImageLoader {
     }
 
     /** 宪法·连续性：图片永不啪地弹出——180ms alpha 淡入（hero 镜像换图时即 crossfade 感） */
-    private static void showImage(ImageView view, Bitmap bmp) {
-        if (!view.isAttachedToWindow()) {   // getWindow() 要 API23，attach 判定 19 可用   // 未挂窗：动画不会跑，直接显示
+    private static void showImage(ImageView view, Bitmap bmp, boolean fade) {
+        // 缓存命中直出（不淡入）：返回重建浏览帧时海报瞬时呈现，消除“刷新感”；仅网络新图淡入
+        if (!fade || !view.isAttachedToWindow()) {
             view.setAlpha(1f);
             view.setImageBitmap(bmp);
             return;
@@ -127,7 +137,7 @@ public class SimpleImageLoader {
         protected void onPostExecute(Bitmap bmp) {
             if (bmp != null) {
                 imageView.setScaleType(ImageView.ScaleType.FIT_XY);
-                showImage(imageView, bmp);
+                showImage(imageView, bmp, false);
             } else {
                 imageView.setBackgroundColor(c(imageView.getContext(), R.color.bg_placeholder_dark));
             }
@@ -195,7 +205,7 @@ public class SimpleImageLoader {
         @Override
         protected void onPostExecute(Bitmap bitmap) {
             if (bitmap != null) {
-                showImage(imageView, bitmap);
+                showImage(imageView, bitmap, true);
             } else {
                 imageView.setBackgroundColor(c(imageView.getContext(), R.color.bg_placeholder));
             }
