@@ -34,6 +34,13 @@ public class HomeActivity extends AppCompatActivity {
 
     private Button tabMovies, tabLibrary, tabSettings;
     private Button btnRefresh;
+    private List<PlayListItem> pendingFolderPlaylist = null;
+    private int folderViewMode = 0;   // 0=列表（默认） 1=网状
+    private int folderSortCol = 0;    // 0=名称（默认） 1=时长
+    private int folderSortOrder = 0;  // 0=升序（默认） 1=降序
+    private List<PlayListItem> folderChildren = null;
+    private String folderChildrenGuid = null;
+    private LinearLayout folderBody = null;
     private boolean refreshing;
     private final Handler refreshPollHandler = new Handler(Looper.getMainLooper());
     private View panelMovies, panelLibrary, panelSettings;
@@ -847,6 +854,17 @@ public class HomeActivity extends AppCompatActivity {
         }
     }
 
+    /** 继续观看按文件夹去重：同 parent_guid 只保留最新进度 */
+    private List<PlayListItem> dedupeContinueByFolder(List<PlayListItem> src) {
+        java.util.LinkedHashMap<String, PlayListItem> best = new java.util.LinkedHashMap<>();
+        for (PlayListItem it : src) {
+            String key = it.parentGuid != null && !it.parentGuid.isEmpty() ? it.parentGuid : it.guid;
+            PlayListItem cur = best.get(key);
+            if (cur == null || it.ts > cur.ts) best.put(key, it);
+        }
+        return new ArrayList<>(best.values());
+    }
+
     private void loadContinueWatching() {
         apiManager.getApi().getPlayList().enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
             @Override
@@ -854,12 +872,13 @@ public class HomeActivity extends AppCompatActivity {
                                    Response<ApiResponse<List<PlayListItem>>> response) {
                 if (!response.isSuccessful() || response.body() == null || response.body().code != 0
                         || response.body().data == null || response.body().data.isEmpty()) return;
+                List<PlayListItem> cwData = dedupeContinueByFolder(response.body().data);
                 // 找到继续观看占位容器
                 for (int i = 0; i < moviesContainer.getChildCount(); i++) {
                     View v = moviesContainer.getChildAt(i);
                     if (v instanceof LinearLayout && "continue_watching".equals(v.getTag())) {
-                        addContinueWatchingApi((LinearLayout) v, response.body().data);
-                        buildCarousel(response.body().data);
+                        addContinueWatchingApi((LinearLayout) v, cwData);
+                        buildCarousel(cwData);
                         break;
                     }
                 }
@@ -1264,6 +1283,8 @@ public class HomeActivity extends AppCompatActivity {
 
     private void launchPlayer(String guid, String title, String tvTitle, int epNum,
                               String poster, String cat, long ts, long dur, String parentGuid) {
+        EpisodeManager.pendingExternal = pendingFolderPlaylist;
+        pendingFolderPlaylist = null;
         Intent intent = new Intent(this, PlayerActivity.class);
         intent.putExtra("guid", guid);
         intent.putExtra("title", title);
@@ -2025,7 +2046,7 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         // 文件夹语境 → 子文件列表（严格 Directory/Folder；TV 聚合项不走这里）
-        boolean strictFolder = item.guid != null && !item.guid.isEmpty()
+        final boolean strictFolder = item.guid != null && !item.guid.isEmpty()
                 && ("Directory".equals(item.type) || "Folder".equals(item.type));
         if (strictFolder) {
             content.addView(makeSpacer(16));
@@ -2189,6 +2210,7 @@ public class HomeActivity extends AppCompatActivity {
         playBtn.setOnClickListener(v -> {
             Object tag = playBtn.getTag();
             long finalDur = tag instanceof Long ? (Long) tag : pDur;
+            if (strictFolder) pendingFolderPlaylist = sortedFolderRows();
             launchPlayer(pGuid, pTitle, pTV, pEp, pPoster, pCat, pTs, finalDur, pParentGuid);
         });
         playFrame.addView(playBtn);
@@ -2199,8 +2221,8 @@ public class HomeActivity extends AppCompatActivity {
         // 因为 play/info 对文件夹 guid 会返回首个子项的 type）
     }
 
-    /** 文件夹详情：文件列表 = play/info 解析项 + item/list 子项（去重）；
-     *  单文件文件夹在服务端没有子项，解析项即该文件，保证列表永不为假空 */
+    /** 文件夹详情：文件列表（默认列表视图 + 按名升序），带排序与视图切换；
+     *  子项 = play/info 解析项 + parent_guid 子项去重（单文件文件夹解析项即列表） */
     private void loadFolderChildren(final LinearLayout content, final PlayListItem folder,
                                     final PlayInfoResponse info) {
         TextView h = new TextView(this);
@@ -2213,14 +2235,45 @@ public class HomeActivity extends AppCompatActivity {
         h.setTypeface(Typeface.DEFAULT_BOLD);
         content.addView(h);
 
+        final String[] colLabels = { "名称", "时长" };
+        final String[] ordLabels = { "升序", "降序" };
+        final String[] viewLabels = { "列表", "网状" };
+        LinearLayout ctrl = new LinearLayout(this);
+        ctrl.setOrientation(LinearLayout.HORIZONTAL);
+        ctrl.setGravity(Gravity.CENTER_VERTICAL);
+        ctrl.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Button sortBtn = makeCtrlButton(ctrl, 0);
+        sortBtn.setText(colLabels[folderSortCol] + "·" + ordLabels[folderSortOrder] + " ▾");
+        sortBtn.setOnClickListener(v -> showOptionDialog("排序方式", colLabels, folderSortCol, idx -> {
+            folderSortCol = idx;
+            sortBtn.setText(colLabels[folderSortCol] + "·" + ordLabels[folderSortOrder] + " ▾");
+            renderFolderBody();
+        }));
+        final Button ordBtn = makeCtrlButton(ctrl, 1);
+        ordBtn.setText(ordLabels[folderSortOrder] + " ▾");
+        ordBtn.setOnClickListener(v -> showOptionDialog("顺序", ordLabels, folderSortOrder, idx -> {
+            folderSortOrder = idx;
+            ordBtn.setText(ordLabels[folderSortOrder] + " ▾");
+            renderFolderBody();
+        }));
+        final Button viewBtn = makeCtrlButton(ctrl, 2);
+        viewBtn.setText(viewLabels[folderViewMode] + " ▾");
+        viewBtn.setOnClickListener(v -> showOptionDialog("视图", viewLabels, folderViewMode, idx -> {
+            folderViewMode = idx;
+            viewBtn.setText(viewLabels[folderViewMode] + " ▾");
+            renderFolderBody();
+        }));
+        content.addView(ctrl);
+
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(body);
+        folderBody = body;
 
-        // 解析项打底：单文件文件夹在 item/list 无子项，play/info 的 item 即该文件
-        final java.util.List<PlayListItem> base = new java.util.ArrayList<>();
+        final List<PlayListItem> base = new ArrayList<>();
         if (info != null && info.item != null && info.item.guid != null) {
             PlayListItem resolved = new PlayListItem();
             resolved.guid = info.item.guid;
@@ -2230,10 +2283,12 @@ public class HomeActivity extends AppCompatActivity {
             resolved.type = info.type != null ? info.type : "Video";
             base.add(resolved);
         }
-
-        // 子节点键是 parent_guid（服务端契约：ancestor_guid 仅库根可用，文件夹节点返回 0）；
-        // 直接子项含子文件夹，子文件夹递归进详情，不做全子树递归展平
-        // 与已验证探针形状一致：仅 parent_guid + page_size；附加 tags/exclude 会被服务端滤空
+        if (folderChildren != null && folder.guid.equals(folderChildrenGuid)) {
+            renderFolderBody();   // 缓存命中：按当前排序/视图直渲
+            return;
+        }
+        folderChildrenGuid = folder.guid;
+        // 子节点键是 parent_guid（服务端契约：ancestor_guid 仅库根可用）；形状同探针：仅 parent_guid + page_size
         java.util.Map<String, Object> req = new java.util.HashMap<>();
         req.put("parent_guid", folder.guid);
         req.put("page_size", 10000);
@@ -2242,7 +2297,7 @@ public class HomeActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(Call<ApiResponse<ItemListResponse>> call,
                                            Response<ApiResponse<ItemListResponse>> response) {
-                        List<PlayListItem> rows = new java.util.ArrayList<>(base);
+                        List<PlayListItem> rows = new ArrayList<>(base);
                         List<PlayListItem> children = (response.body() != null && response.body().data != null)
                                 ? response.body().data.list : null;
                         if (children != null) {
@@ -2254,49 +2309,146 @@ public class HomeActivity extends AppCompatActivity {
                                 if (!dup) rows.add(child);
                             }
                         }
-                        if (rows.isEmpty()) {
-                            TextView e = new TextView(HomeActivity.this);
-                            e.setLayoutParams(new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, 120));
-                            e.setGravity(Gravity.CENTER);
-                            e.setText("文件夹为空");
-                            e.setTextColor(c(R.color.text_hint));
-                            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-                            body.addView(e);
-                            return;
-                        }
-                        int cols = 6;
-                        for (int i = 0; i < rows.size(); i += cols) {
-                            LinearLayout row = new LinearLayout(HomeActivity.this);
-                            row.setLayoutParams(new LinearLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                            row.setOrientation(LinearLayout.HORIZONTAL);
-                            for (int c = 0; c < cols; c++) {
-                                int idx = i + c;
-                                if (idx < rows.size()) {
-                                    final PlayListItem child = rows.get(idx);
-                                    View card = makeItemCard(child);
-                                    card.setOnClickListener(v -> onFolderChildClick(child));
-                                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-                                    lp.setMargins(dp(6), dp(6), dp(6), dp(6));
-                                    card.setLayoutParams(lp);
-                                    row.addView(card);
-                                } else {
-                                    View spacer = new View(HomeActivity.this);
-                                    spacer.setLayoutParams(new LinearLayout.LayoutParams(
-                                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                                    row.addView(spacer);
-                                }
-                            }
-                            body.addView(row);
-                        }
-                        new Handler(Looper.getMainLooper()).post(
-                                () -> loadImagesLazily(body, 0));
+                        folderChildren = rows;
+                        renderFolderBody();
                     }
 
                     @Override public void onFailure(Call<ApiResponse<ItemListResponse>> call, Throwable t) {}
                 });
+    }
+
+    private Button makeCtrlButton(LinearLayout ctrl, int marginIndex) {
+        Button b = new Button(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        lp.setMargins(marginIndex == 0 ? 0 : dp(8), 0, dp(8), 0);
+        b.setLayoutParams(lp);
+        b.setBackgroundResource(R.drawable.bg_input);
+        b.setTextColor(c(R.color.text_secondary));
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        b.setPadding(24, 0, 24, 0);
+        b.setFocusable(true);
+        ctrl.addView(b);
+        return b;
+    }
+
+    /** 按当前排序设置对文件夹子项排序（默认按名升序） */
+    private List<PlayListItem> sortedFolderRows() {
+        List<PlayListItem> rows = new ArrayList<>(folderChildren != null ? folderChildren : new ArrayList<PlayListItem>());
+        java.util.Collections.sort(rows, (a, b) -> {
+            int v;
+            if (folderSortCol == 0) {
+                String ta = a.title == null ? "" : a.title;
+                String tb = b.title == null ? "" : b.title;
+                v = ta.compareTo(tb);
+            } else {
+                v = Long.compare(a.duration, b.duration);
+            }
+            return folderSortOrder == 0 ? v : -v;
+        });
+        return rows;
+    }
+
+    private void renderFolderBody() {
+        if (folderBody == null || folderChildren == null) return;
+        folderBody.removeAllViews();
+        List<PlayListItem> rows = sortedFolderRows();
+        if (rows.isEmpty()) {
+            TextView e = new TextView(this);
+            e.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 120));
+            e.setGravity(Gravity.CENTER);
+            e.setText("文件夹为空");
+            e.setTextColor(c(R.color.text_hint));
+            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+            folderBody.addView(e);
+            return;
+        }
+        if (folderViewMode == 0) {
+            for (PlayListItem child : rows) folderBody.addView(makeFileRow(child));
+        } else {
+            int cols = 6;
+            for (int i = 0; i < rows.size(); i += cols) {
+                LinearLayout row = new LinearLayout(this);
+                row.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                for (int c = 0; c < cols; c++) {
+                    int idx = i + c;
+                    if (idx < rows.size()) {
+                        final PlayListItem child = rows.get(idx);
+                        View card = makeItemCard(child);
+                        card.setOnClickListener(v -> onFolderChildClick(child));
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                        lp.setMargins(dp(6), dp(6), dp(6), dp(6));
+                        card.setLayoutParams(lp);
+                        row.addView(card);
+                    } else {
+                        View spacer = new View(this);
+                        spacer.setLayoutParams(new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                        row.addView(spacer);
+                    }
+                }
+                folderBody.addView(row);
+            }
+        }
+        new Handler(Looper.getMainLooper()).post(() -> loadImagesLazily(folderBody, 0));
+    }
+
+    /** 列表视图行：海报缩略 + 标题 + 元信息，点击顺序播放 */
+    private View makeFileRow(PlayListItem child) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBackgroundResource(R.drawable.bg_media_card);
+        focusScale(row);
+        row.setPadding(dp(12), dp(10), dp(16), dp(10));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, 0, 0, dp(6));
+        row.setLayoutParams(rlp);
+        RoundedImageView iv = new RoundedImageView(this);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(66)));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
+        iv.setBackgroundResource(R.drawable.bg_poster_placeholder);
+        String u = makePosterUrl(child.poster);
+        if (u != null) iv.setTag(u);
+        row.addView(iv);
+        LinearLayout tx = new LinearLayout(this);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams txlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        txlp.setMargins(dp(14), 0, 0, 0);
+        tx.setLayoutParams(txlp);
+        TextView t = new TextView(this);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setText(child.title != null ? child.title : "未知");
+        t.setTextColor(c(R.color.text_primary));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+        tx.addView(t);
+        StringBuilder mb = new StringBuilder(categoryZh(child.type));
+        if (child.duration > 0) mb.append(" · ").append(formatDuration(child.duration));
+        TextView m = new TextView(this);
+        m.setText(mb.toString());
+        m.setTextColor(c(R.color.text_secondary));
+        m.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        tx.addView(m);
+        row.addView(tx);
+        row.setOnClickListener(v -> playFromFolder(child));
+        return row;
+    }
+
+    /** 顺序播放入口：注入当前排序序作为播放列表，播完自动下一项 */
+    private void playFromFolder(PlayListItem child) {
+        pendingFolderPlaylist = sortedFolderRows();
+        launchPlayer(child.guid, child.title,
+                child.tvTitle != null ? child.tvTitle : "",
+                child.episodeNumber, child.poster, child.getCategoryLabel(),
+                child.ts, child.duration, child.parentGuid);
     }
 
     /** 子项点击：文件夹递归进详情，可播放项直接起播 */
@@ -2304,10 +2456,7 @@ public class HomeActivity extends AppCompatActivity {
         if (child.isFolder()) {
             showDetail(child);
         } else {
-            launchPlayer(child.guid, child.title,
-                    child.tvTitle != null ? child.tvTitle : "",
-                    child.episodeNumber, child.poster, child.getCategoryLabel(),
-                    child.ts, child.duration, child.parentGuid);
+            playFromFolder(child);
         }
     }
 

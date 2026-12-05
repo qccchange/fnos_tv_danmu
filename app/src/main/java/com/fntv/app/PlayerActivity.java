@@ -378,6 +378,10 @@ public class PlayerActivity extends AppCompatActivity {
         int savedBright = getSharedPreferences("fntv_prefs", MODE_PRIVATE).getInt("video_brightness", 100);
         if (savedBright != 100) applyBrightness(savedBright);
         applyHdrMode();
+        // 文件夹顺序播放：注入外部播放列表（launch 方经 pendingExternal 传入）
+        if (EpisodeManager.pendingExternal != null && !EpisodeManager.pendingExternal.isEmpty()) {
+            episodeManager.setExternalPlaylist(EpisodeManager.pendingExternal, itemGuid);
+        }
         btnEpisodeList.setOnClickListener(v -> episodeManager.showPicker());
         btnNextEp.setOnClickListener(v -> episodeManager.playNext());
 

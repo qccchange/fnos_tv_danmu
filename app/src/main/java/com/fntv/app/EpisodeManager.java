@@ -44,6 +44,28 @@ public class EpisodeManager {
         this.btnNextEp = btnNextEp;
     }
 
+    /** 外部播放列表（文件夹文件顺）：reset 不清除，供文件夹顺序播放 */
+    private List<PlayListItem> externalList;
+    public static List<PlayListItem> pendingExternal;
+
+    public void setExternalPlaylist(List<PlayListItem> list, String currentGuid) {
+        externalList = list;
+        episodeList = list;
+        currentEpIndex = -1;
+        locateCurrent(currentGuid);
+        if (currentEpIndex >= 0) {
+            btnEpisodeList.setVisibility(View.VISIBLE);
+            updateNextBtn();
+        }
+    }
+
+    private void locateCurrent(String guid) {
+        if (episodeList == null || guid == null) return;
+        for (int i = 0; i < episodeList.size(); i++) {
+            if (guid.equals(episodeList.get(i).guid)) { currentEpIndex = i; return; }
+        }
+    }
+
     /** 是否有下一集 */
     public boolean hasNext() {
         return episodeList != null && currentEpIndex >= 0 && currentEpIndex < episodeList.size() - 1;
@@ -138,9 +160,11 @@ public class EpisodeManager {
 
     /** 重置状态（切换到新剧时调用） */
     public void reset() {
-        episodeList = null;
+        episodeList = externalList;   // 文件夹播放列表不随切集清除
         currentEpIndex = -1;
         loadingEpisodes = false;
+        locateCurrent(cb.getItemGuid());
+        if (currentEpIndex >= 0) updateNextBtn();
     }
 
     private void updateNextBtn() {
