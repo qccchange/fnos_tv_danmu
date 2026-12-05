@@ -863,12 +863,12 @@ public class HomeActivity extends AppCompatActivity {
         // 海报 — 等页面显示完后统一逐张加载；外层 FrameLayout 用于叠评分角标
         FrameLayout posterWrap = new FrameLayout(this);
         posterWrap.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(140)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(147)));
         RoundedImageView iv = new RoundedImageView(this);
         iv.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackgroundColor(c(R.color.bg_input));
+        iv.setBackgroundResource(R.drawable.bg_poster_placeholder);
         iv.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
         String imgUrl = makePosterUrl(item.poster);
         if (imgUrl != null) { iv.setTag(imgUrl); }
