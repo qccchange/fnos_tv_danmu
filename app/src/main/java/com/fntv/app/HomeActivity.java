@@ -578,7 +578,7 @@ public class HomeActivity extends AppCompatActivity {
         for (PlayListItem item : items) {
             View card = makeContinueCard(item);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    dp(150), ViewGroup.LayoutParams.WRAP_CONTENT);
+                    dp(240), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
@@ -624,16 +624,28 @@ public class HomeActivity extends AppCompatActivity {
             if (hasFocus) { lastFocusedTag = focusTag; mirrorHero(item); }   // 焦点镜像：选谁，hero 就是谁
         });
 
-        RoundedImageView poster = new RoundedImageView(this);
-        // 2:3 竖版海报原比例：卡片内容宽 138dp（150-内边距12），高 = 138*1.5 = 207dp，几何上不裁切
-        poster.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(207)));
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        poster.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
-        poster.setBackgroundColor(c(R.color.bg_input));
+        // 横版卡 + blur pad：背景降采样模糊铺满，前景竖版海报 FIT_CENTER 原比例完整显示
+        FrameLayout posterWrap = new FrameLayout(this);
+        posterWrap.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(135)));
+        RoundedImageView posterBg = new RoundedImageView(this);
+        posterBg.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        posterBg.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
+        posterBg.setBackgroundColor(c(R.color.bg_input));
+        posterWrap.addView(posterBg);
+        RoundedImageView posterFg = new RoundedImageView(this);
+        posterFg.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        posterFg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        posterFg.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
+        posterWrap.addView(posterFg);
         String imgUrl = makePosterUrl(item.poster);
-        if (imgUrl != null) { poster.setTag(imgUrl); }
-        card.addView(poster);
+        if (imgUrl != null) {
+            posterBg.setTag(imgUrl + "#blur");
+            posterFg.setTag(imgUrl);
+        }
+        card.addView(posterWrap);
 
         // 进度条
         LinearLayout pBar = new LinearLayout(this);
@@ -2931,7 +2943,11 @@ public class HomeActivity extends AppCompatActivity {
         if (tag instanceof String) {
             String url = (String) tag;
             if (url.startsWith("http")) {
-                SimpleImageLoader.load(url, iv, apiManager.getClient());
+                if (url.endsWith("#blur")) {
+                    SimpleImageLoader.loadBlur(url.substring(0, url.length() - 5), iv, apiManager.getClient());
+                } else {
+                    SimpleImageLoader.load(url, iv, apiManager.getClient());
+                }
             }
         }
         final int next = index + 1;
