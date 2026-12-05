@@ -1961,6 +1961,7 @@ public class HomeActivity extends AppCompatActivity {
         long durSec = info.item != null && info.item.duration > 0 ? info.item.duration
                 : (runtime > 0 ? runtime * 60L : item.duration);
 
+        LinearLayout infoCol = null;
         if (heroMode) {
             // 横屏：标题/评分/年份/类型/时长已在 hero 元信息行。这里只补剧集语境 + 技术徽章（chip 形态，不再拼日志串）
             LinearLayout chipRow = new LinearLayout(this);
@@ -1994,10 +1995,18 @@ public class HomeActivity extends AppCompatActivity {
                 if (info.item.mediaStream.colorRangeType != null && !info.item.mediaStream.colorRangeType.isEmpty())
                     chipRow.addView(makeInfoChip(info.item.mediaStream.colorRangeType.get(0)));
             }
-            if (chipRow.getChildCount() > 0) {
-                content.addView(chipRow);
-                content.addView(makeSpacer(12));
+            infoCol = new LinearLayout(this);
+            infoCol.setOrientation(LinearLayout.VERTICAL);
+            // 窄栏内横排 chips 会被压成竖字：改纵向堆叠
+            chipRow.setOrientation(LinearLayout.VERTICAL);
+            for (int ci = 0; ci < chipRow.getChildCount(); ci++) {
+                View chip = chipRow.getChildAt(ci);
+                LinearLayout.LayoutParams clp =
+                        (LinearLayout.LayoutParams) chip.getLayoutParams();
+                clp.setMargins(0, 0, 0, dp(6));
+                chip.setLayoutParams(clp);
             }
+            if (chipRow.getChildCount() > 0) infoCol.addView(chipRow);
         } else {
             // 竖屏（手机兜底）：保留标题 + 单串元信息卡
             LinearLayout metaCard = new LinearLayout(this);
@@ -2118,13 +2127,38 @@ public class HomeActivity extends AppCompatActivity {
                 ovScroll.addView(ov);
                 overviewCard.addView(ovScroll);
             }
-            content.addView(overviewCard);
-            content.addView(makeSpacer(12));
+            if (heroMode && infoCol != null) {
+                LinearLayout rowH = new LinearLayout(this);
+                rowH.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                rowH.setOrientation(LinearLayout.HORIZONTAL);
+                overviewCard.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 3));
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 2);
+                ilp.setMargins(dp(12), 0, 0, 0);
+                infoCol.setLayoutParams(ilp);
+                rowH.addView(overviewCard);
+                rowH.addView(infoCol);
+                content.addView(rowH);
+                content.addView(makeSpacer(12));
+            } else {
+                content.addView(overviewCard);
+                content.addView(makeSpacer(12));
+                if (infoCol != null && infoCol.getChildCount() > 0) {
+                    content.addView(infoCol);
+                    content.addView(makeSpacer(12));
+                }
+            }
         }
 
         // 媒体信息：只对携带具体 media_guid 的单项（电影/视频/单集）成立；TV 聚合项 media_guid 为空自然跳过
         if (info.mediaGuid != null && !info.mediaGuid.isEmpty())
-            loadMediaSpecCard(content, info.mediaGuid);
+            loadMediaSpecCard(infoCol != null ? infoCol : content, info.mediaGuid);
+        if (infoCol != null && infoCol.getParent() == null && infoCol.getChildCount() > 0) {
+            content.addView(infoCol);
+            content.addView(makeSpacer(12));
+        }
 
         // 播放时间优先用 play/info 接口返回的 ts
         final String pGuid = item.guid;
@@ -2478,8 +2512,14 @@ public class HomeActivity extends AppCompatActivity {
         final LinearLayout pillHost = new LinearLayout(this);
         pillHost.setOrientation(LinearLayout.HORIZONTAL);
         pillHost.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.widget.HorizontalScrollView pillScroll = new android.widget.HorizontalScrollView(this);
+        pillScroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        content.addView(pillHost);
+        pillScroll.setHorizontalScrollBarEnabled(false);
+        pillScroll.setPadding(0, 0, dp(24), 0);
+        pillScroll.addView(pillHost);
+        content.addView(pillScroll);
 
         apiManager.getApi().getSeasonList(itemGuid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
             @Override
@@ -2828,52 +2868,81 @@ public class HomeActivity extends AppCompatActivity {
 
     private void populateLibGrid(LinearLayout cont, List<MediaDbItem> libs) {
         cont.removeAllViews();
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         for (int i = 0; i < libs.size(); i++) {
-            cont.addView(makeLibCard(libs.get(i)));
-            if (i < libs.size() - 1) cont.addView(makeSpacer(8));
+            row.addView(makeLibCard(libs.get(i)));
+            if (i < libs.size() - 1) {
+                View sp = new View(this);
+                sp.setLayoutParams(new LinearLayout.LayoutParams(dp(10), 1));
+                row.addView(sp);
+            }
         }
+        hsv.addView(row);
+        cont.addView(hsv);
     }
 
 
     private View makeLibCard(MediaDbItem lib) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.bg_media_card);
         focusScale(card);
-        card.setPadding(16, 18, 16, 18);
+        card.setPadding(6, 6, 6, 6);
         card.setFocusable(true);
-        card.setMinimumHeight(56);
+        card.setLayoutParams(new LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout text = new LinearLayout(this);
-        text.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout posterWrap = new FrameLayout(this);
+        posterWrap.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(156)));
+        RoundedImageView iv = new RoundedImageView(this);
+        iv.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackgroundResource(R.drawable.bg_poster_placeholder);
+        iv.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
+        String imgUrl = makePosterUrl(lib.getFirstPoster());
+        if (imgUrl != null) iv.setTag(imgUrl);
+        posterWrap.addView(iv);
+        card.addView(posterWrap);
 
         TextView title = new TextView(this);
-        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-        title.setTextColor(c(R.color.text_primary));
+        title.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        title.setPadding(2, 8, 2, 0);
+        title.setMaxLines(1);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         title.setText(lib.title);
-        text.addView(title);
+        title.setTextColor(c(R.color.text_primary));
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        card.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        sub.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sub.setPadding(2, 2, 2, 4);
+        sub.setMaxLines(1);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
+        sub.setText(lib.category != null ? lib.category : "未分类");
         sub.setTextColor(c(R.color.text_hint));
-        sub.setText("分类: " + (lib.category != null ? lib.category : "未分类"));
-        text.addView(sub);
+        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_small));
+        card.addView(sub);
 
-        card.addView(text);
-
-        TextView arrow = new TextView(this);
-        arrow.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        arrow.setText("❯");
-        arrow.setTextColor(c(R.color.text_hint));
-        arrow.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title));
-        arrow.setGravity(Gravity.CENTER);
-        arrow.setPadding(8, 0, 0, 0);
-        card.addView(arrow);
-
+        card.setOnTouchListener((v, ev) -> {
+            int a = ev.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
+            } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
+            }
+            return false;
+        });
         card.setTag(lib);
         card.setOnClickListener(v -> {
             MediaDbItem m = (MediaDbItem) card.getTag();

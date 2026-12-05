@@ -2,6 +2,7 @@ package com.fntv.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -154,6 +155,7 @@ public class PlayerActivity extends AppCompatActivity {
         playerView = findViewById(R.id.playerView);
         tvBuffering = findViewById(R.id.tvBuffering);
         tvTime = findViewById(R.id.tvTime);
+        tvTime.setTypeface(Typeface.MONOSPACE);
         seekBar = findViewById(R.id.seekBar);
         btnPlayPause = findViewById(R.id.btnPlayPause);
         btnRewind = findViewById(R.id.btnRewind);
@@ -1376,7 +1378,7 @@ public class PlayerActivity extends AppCompatActivity {
         tabs.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         int[] tabIds = {R.id.tab_play, R.id.tab_subtitle, R.id.tab_video,
                 R.id.tab_danmu, R.id.tab_more};
-        String[] labels = {"播放", "字幕", "画面", "弹幕", "更多"};
+        String[] labels = {"播放设置", "字幕", "画面", "弹幕", "更多"};
         for (int i = 0; i < tabIds.length; i++) {
             Button tab = new Button(this);
             tab.setId(tabIds[i]);
@@ -1420,6 +1422,22 @@ public class PlayerActivity extends AppCompatActivity {
             lp.setMargins(dp(6), dp(6), dp(6), dp(6));
             v.setLayoutParams(lp);
             settingsPanel.addView(v);
+        }
+        // 选集/下一集上控制行：一键可达，不必先开面板；可见性仍由 EpisodeManager 管理
+        {
+            int ti = row.indexOfChild(tabs);
+            for (int id : new int[]{R.id.btnEpisodeList, R.id.btnNextEp}) {
+                View v = findViewById(id);
+                if (v == null) continue;
+                ViewGroup oldp = (ViewGroup) v.getParent();
+                if (oldp != null) oldp.removeView(v);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+                rlp.setMargins(dp(4), 0, dp(4), 0);
+                v.setLayoutParams(rlp);
+                row.addView(v, ti);
+                ti++;
+            }
         }
         Button danmuBtn = new Button(this);
         danmuBtn.setId(R.id.btn_panel_danmu);
@@ -1468,8 +1486,6 @@ public class PlayerActivity extends AppCompatActivity {
             addPanelItem(items, R.id.btnSpeed);
             addPanelItem(items, R.id.btnRatio);
             addPanelItem(items, R.id.btnSkip);
-            addPanelItem(items, R.id.btnEpisodeList);
-            addPanelItem(items, R.id.btnNextEp);
         } else if (tabId == R.id.tab_subtitle) {
             addPanelItem(items, R.id.btnSubtitleTrack);
             addPanelItem(items, R.id.btnSubtitleStyle);

@@ -17,7 +17,7 @@
     <item android:id="@android:id/progress">
         <clip>
             <shape>
-                <solid android:color="#3370FF" />
+                <solid android:color="?attr/colorAccent" />
                 <corners android:radius="@dimen/tv_chip_radius" />
             </shape>
         </clip>

@@ -5,6 +5,7 @@
 
     <!-- ===== TV 10-foot 设计令牌（Phase 1） ===== -->
     <!-- 字号：辅助 >=14sp，正文 16sp，标题 20sp，大标题 26sp -->
+    <dimen name="tv_text_small">12sp</dimen>
     <dimen name="tv_text_caption">14sp</dimen>
     <dimen name="tv_text_body">16sp</dimen>
     <dimen name="tv_text_title">20sp</dimen>
