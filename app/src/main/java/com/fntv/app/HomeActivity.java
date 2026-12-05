@@ -35,6 +35,7 @@ public class HomeActivity extends AppCompatActivity {
     private Button tabMovies, tabLibrary, tabSettings;
     private Button btnRefresh;
     private boolean refreshing;
+    private long lastNavKeyUptime;
     private final Handler refreshPollHandler = new Handler(Looper.getMainLooper());
     private View panelMovies, panelLibrary, panelSettings;
     private LinearLayout moviesContainer, libraryContainer;
@@ -213,6 +214,18 @@ public class HomeActivity extends AppCompatActivity {
     }
 
 
+    /** 用户方向键时间戳：区分“用户切页”与“框架焦点回落”（后者不切页） */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            int k = e.getKeyCode();
+            if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN
+                    || k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                lastNavKeyUptime = android.os.SystemClock.uptimeMillis();
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     private void setupTabs() {
         tabMovies.setOnClickListener(v -> switchTab(0));
         tabLibrary.setOnClickListener(v -> switchTab(1));
@@ -221,6 +234,8 @@ public class HomeActivity extends AppCompatActivity {
         // TV 规范：焦点移到 Tab 即切换页面（点击仍保留）
         View.OnFocusChangeListener tabFocus = (v, hasFocus) -> {
             if (!hasFocus) return;
+            // 焦点增益非用户方向键引起（框架回落/程序请求）→ 不切页，避免进库浏览被跳回首页
+            if (android.os.SystemClock.uptimeMillis() - lastNavKeyUptime > 400) return;
             int idx = v == tabMovies ? 0 : (v == tabLibrary ? 1 : 2);
             if (idx != currentTab) switchTab(idx);
         };
@@ -996,6 +1011,7 @@ public class HomeActivity extends AppCompatActivity {
 
                     // 统一用浏览页渲染器绘制（标题+排序栏+网格），避免两条路径漂移
                     renderGridInContainer(list, title, container);
+                    if (container.findFocus() == null) focusFirstCard(container);
                 } else {
                     TextView e = new TextView(HomeActivity.this);
                     e.setLayoutParams(new LinearLayout.LayoutParams(
@@ -3054,7 +3070,33 @@ public class HomeActivity extends AppCompatActivity {
     // ==================== 工具 ====================
 
 
+    /** 浏览/搜索渲染后容器无焦点时，把焦点落到第一张卡，避免释放焦点后的真空期 */
+    private void focusFirstCard(LinearLayout container) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View v = container.getChildAt(i);
+            if (v instanceof LinearLayout) {
+                LinearLayout row = (LinearLayout) v;
+                for (int j = 0; j < row.getChildCount(); j++) {
+                    View c = row.getChildAt(j);
+                    if (c.isFocusable()) {
+                        final View card = c;
+                        card.post(card::requestFocus);
+                        return;
+                    }
+                }
+            } else if (v.isFocusable()) {
+                final View card = v;
+                card.post(card::requestFocus);
+                return;
+            }
+        }
+    }
+
     private void clearContainer(LinearLayout c, TextView l, TextView e) {
+        // 聚焦视图被 detach 时系统会把焦点回落到布局序第一个可聚焦节点（顶部 Tab），
+        // 触发“焦点即切页”跳页；先释放容器内焦点，切断这条回落链
+        View f = c.findFocus();
+        if (f != null) f.clearFocus();
         l.setVisibility(View.GONE);
         e.setVisibility(View.GONE);
         for (int i = c.getChildCount() - 1; i >= 0; i--) {
