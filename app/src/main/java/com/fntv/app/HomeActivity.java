@@ -2024,6 +2024,18 @@ public class HomeActivity extends AppCompatActivity {
             content.addView(makeSpacer(12));
         }
 
+        // 文件夹语境 → 子文件列表（严格 Directory/Folder；TV 聚合项不走这里）
+        boolean strictFolder = item.guid != null && !item.guid.isEmpty()
+                && ("Directory".equals(item.type) || "Folder".equals(item.type));
+        if (strictFolder) {
+            content.addView(makeSpacer(16));
+            loadFolderChildren(content, item, info);
+        } else if (item.guid != null && !item.guid.isEmpty() && hasSeriesContext(typeStr, info)) {
+            // 剧集语境 → 选集区上移：进详情先看到可播内容，简介/媒体信息后置
+            content.addView(makeSpacer(16));
+            loadSeasons(content, item.guid, item, info.ts > 0 ? info.ts : (item.ts > 0 ? item.ts : 0));
+        }
+
         // 简介卡片（限制最大高度，防过长遮挡播放按钮）
         String overview = info.item != null && info.item.overview != null
                 ? info.item.overview : item.overview;
@@ -2185,17 +2197,6 @@ public class HomeActivity extends AppCompatActivity {
 
         // 文件夹语境 → 子文件列表可选区（契约：文件夹不走选集区，走子内容区；判定用条目自身类型，
         // 因为 play/info 对文件夹 guid 会返回首个子项的 type）
-        if (item.guid != null && !item.guid.isEmpty() && item.isFolder()) {
-            content.addView(makeSpacer(16));
-            loadFolderChildren(content, item, info);
-        }
-
-        // Episode 类型 → 先加载季列表，点击某季后加载该季剧集
-        if (item.guid != null && !item.guid.isEmpty() && hasSeriesContext(typeStr, info)) {
-            content.addView(makeSpacer(16));
-            loadSeasons(content, item.guid, item, pTs);
-        }
-
     }
 
     /** 文件夹详情：文件列表 = play/info 解析项 + item/list 子项（去重）；
