@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:state_focused="true">
+    <item android:state_pressed="true" android:state_focused="true" android:alpha="0.85">
         <shape android:shape="rectangle">
-            <solid android:color="#FF2856C4" />
+            <solid android:color="?attr/colorAccent" />
             <corners android:radius="@dimen/tv_card_radius" />
-            <stroke android:width="2dp" android:color="#FF3370FF" />
+            <stroke android:width="2dp" android:color="@color/text_white" />
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#FF3370FF" />
+            <solid android:color="?attr/colorAccent" />
             <corners android:radius="@dimen/tv_card_radius" />
-            <stroke android:width="2dp" android:color="#FF5599FF" />
+            <stroke android:width="2dp" android:color="@color/text_white" />
         </shape>
     </item>
-    <item android:state_pressed="true">
+    <item android:state_pressed="true" android:alpha="0.85">
         <shape android:shape="rectangle">
-            <solid android:color="#FF2856C4" />
+            <solid android:color="?attr/colorAccent" />
             <corners android:radius="@dimen/tv_card_radius" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FF3370FF" />
+            <solid android:color="?attr/colorAccent" />
             <corners android:radius="@dimen/tv_card_radius" />
         </shape>
     </item>

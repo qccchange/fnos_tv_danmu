@@ -15,7 +15,7 @@
     <color name="bg_button_pressed">#FFCBD5E1</color>
     <color name="bg_card_focused">#FFEAF4EC</color>
     <color name="bg_chip">#1A000000</color>
-    <color name="bg_chip_focus">#2A3370FF</color>
+    <color name="bg_chip_focus">#24000000</color>
 
     <!-- 文字 -->
     <color name="text_primary">#FF1F2329</color>
@@ -25,7 +25,6 @@
 
     <!-- 边框与分隔 -->
     <color name="border_light">#FFD9DEE4</color>
-    <color name="border_focused">#FF3370FF</color>
     <color name="divider">#FFE1E6EB</color>
 
     <!-- 状态 -->
@@ -38,8 +37,7 @@
     <color name="bg_placeholder_dark">#FF222222</color>
     <color name="text_on_bright">#FF121418</color>
     <color name="accent_gold">#FFFFD479</color>
-    <color name="progress_track">#55FFFFFF</color>
-    <color name="progress_fill">#FF2D6CDF</color>
+    <color name="progress_track">#33000000</color>
     <color name="text_shadow">#99000000</color>
     <color name="panel_scrim">#DD1A1A1A</color>
     <color name="danger_soft">#FFE57373</color>

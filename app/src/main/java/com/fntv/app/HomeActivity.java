@@ -528,14 +528,7 @@ public class HomeActivity extends AppCompatActivity {
         // 继续观看卡片 ↓ 第一个查看全部（在 loadContinueWatching 中设置焦点）
 
         if (moviesContainer.getChildCount() == 0) {
-            TextView e = new TextView(this);
-            e.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 120));
-            e.setGravity(Gravity.CENTER);
-            e.setText("暂无影视内容");
-            e.setTextColor(c(R.color.text_hint));
-            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-            moviesContainer.addView(e);
+            moviesContainer.addView(makeEmptyState("暂无影视内容", "NAS 媒体库尚未同步或无权限"));
         }
     }
 
@@ -1122,14 +1115,7 @@ public class HomeActivity extends AppCompatActivity {
                     renderGridInContainer(list, title, container);
                     if (container.findFocus() == null) focusFirstCard(container);
                 } else {
-                    TextView e = new TextView(HomeActivity.this);
-                    e.setLayoutParams(new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, 120));
-                    e.setGravity(Gravity.CENTER);
-                    e.setText("暂无内容");
-                    e.setTextColor(c(R.color.text_hint));
-                    e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-                    container.addView(e);
+                    container.addView(makeEmptyState("暂无内容", null));
                 }
             }
             @Override
@@ -1926,7 +1912,7 @@ public class HomeActivity extends AppCompatActivity {
                 bar.setLayoutParams(new FrameLayout.LayoutParams(
                         (int) (getResources().getDisplayMetrics().widthPixels * (hPct / 100.0f)),
                         dp(4), Gravity.BOTTOM | Gravity.START));
-                bar.setBackgroundColor(c(R.color.progress_fill));
+                bar.setBackgroundColor(accentColor());
                 hero.addView(bar);
             }
 
@@ -2248,7 +2234,7 @@ public class HomeActivity extends AppCompatActivity {
             fill.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, progressPct));
             android.graphics.drawable.GradientDrawable fillGd = new android.graphics.drawable.GradientDrawable();
             fillGd.setCornerRadii(new float[]{r, r, 0, 0, 0, 0, r, r});
-            fillGd.setColor(c(R.color.progress_fill));
+            fillGd.setColor(accentColor());
             fill.setBackgroundDrawable(fillGd);
             progressLayer.addView(fill);
 
@@ -2426,14 +2412,7 @@ public class HomeActivity extends AppCompatActivity {
         folderBody.removeAllViews();
         List<PlayListItem> rows = sortedFolderRows();
         if (rows.isEmpty()) {
-            TextView e = new TextView(this);
-            e.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 120));
-            e.setGravity(Gravity.CENTER);
-            e.setText("文件夹为空");
-            e.setTextColor(c(R.color.text_hint));
-            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-            folderBody.addView(e);
+            folderBody.addView(makeEmptyState("文件夹为空", "该文件夹下还没有视频文件"));
             return;
         }
         if (folderViewMode == 0) {
@@ -2883,16 +2862,42 @@ public class HomeActivity extends AppCompatActivity {
         new Handler(Looper.getMainLooper()).post(() -> loadImagesLazily(libraryContainer, 0));
     }
 
+    /** 统一空态：字形 + 主文 + 副文 */
+    private LinearLayout makeEmptyState(String title, String sub) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(16), dp(24), dp(16), dp(24));
+        ImageView glyph = new ImageView(this);
+        glyph.setImageResource(R.drawable.ic_empty_inbox);
+        glyph.setColorFilter(c(R.color.text_hint));
+        glyph.setAlpha(0.7f);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        glp.bottomMargin = dp(10);
+        box.addView(glyph, glp);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(c(R.color.text_secondary));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+        box.addView(t, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (sub != null && !sub.isEmpty()) {
+            TextView st = new TextView(this);
+            st.setText(sub);
+            st.setTextColor(c(R.color.text_hint));
+            st.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+            st.setPadding(0, dp(4), 0, 0);
+            box.addView(st, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return box;
+    }
+
     private void showSearchEmpty() {
         libraryContainer.removeAllViews();
-        TextView empty = new TextView(this);
-        empty.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 120));
-        empty.setGravity(Gravity.CENTER);
-        empty.setText("搜索无结果");
-        empty.setTextColor(c(R.color.text_hint));
-        empty.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-        libraryContainer.addView(empty);
+        libraryContainer.addView(makeEmptyState("搜索无结果", "换个关键词试试"));
     }
 
     private void clearSearch() {
@@ -3039,6 +3044,13 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     /** 设计令牌尺寸（px），用于 TextView.setTextSize(COMPLEX_UNIT_PX, ...) */
+    /** 主题强调色（随种子色主题变化，勿用硬编码色值） */
+    private int accentColor() {
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(R.attr.colorAccent, tv, true)) return tv.data;
+        return c(R.color.colorAccent);
+    }
+
     private float dimen(int res) {
         return getResources().getDimension(res) * fontScale;
     }
@@ -3239,8 +3251,9 @@ public class HomeActivity extends AppCompatActivity {
         // API 28+ 用主色光晕替代缩放（官方 TV 的 Glow 焦点规范）
         if (Build.VERSION.SDK_INT >= 28) {
             v.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-            v.setOutlineSpotShadowColor(c(R.color.border_focused));
-            v.setOutlineAmbientShadowColor(c(R.color.border_focused));
+            int glow = accentColor();
+            v.setOutlineSpotShadowColor(glow);
+            v.setOutlineAmbientShadowColor(glow);
         }
     }
 

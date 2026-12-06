@@ -1461,6 +1461,8 @@ public class PlayerActivity extends AppCompatActivity {
         settingsPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
         settingsPanel.setVisibility(View.GONE);
         int rowIndex = ctrl.indexOfChild(row);
+        settingsPanel.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         ctrl.addView(settingsPanel, rowIndex);
 
         for (java.util.Map.Entry<Integer, View> entry : panelViews.entrySet()) {
@@ -1517,7 +1519,7 @@ public class PlayerActivity extends AppCompatActivity {
         lockBtn.setFocusable(true);
         lockBtn.setOnClickListener(v -> {
             isLocked = true;
-            settingsPanel.setVisibility(View.GONE);
+            animatePanelOut();
             showCtrl(true);
         });
         GridLayout.LayoutParams lockLp = new GridLayout.LayoutParams();
@@ -1560,16 +1562,35 @@ public class PlayerActivity extends AppCompatActivity {
         for (int i = 0; i < items.size(); i++) {
             View v = items.get(i);
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / 4), GridLayout.spec(i % 4));
-            lp.width = dp(200);
+                    GridLayout.spec(i / 4), GridLayout.spec(i % 4, 1f));
+            lp.width = 0;
             lp.height = dp(48);
             lp.setMargins(dp(6), dp(6), dp(6), dp(6));
             settingsPanel.addView(v, lp);
         }
+        boolean wasVisible = settingsPanel.getVisibility() == View.VISIBLE;
         settingsPanel.setVisibility(View.VISIBLE);
+        settingsPanel.animate().cancel();
+        if (!wasVisible) animatePanelIn();
+        else { settingsPanel.setAlpha(1f); settingsPanel.setTranslationY(0f); }
         settingsPanel.post(() -> {
             if (items.size() > 0) items.get(0).requestFocus();
         });
+    }
+
+    private void animatePanelIn() {
+        settingsPanel.setAlpha(0f);
+        settingsPanel.setTranslationY(dp(16));
+        settingsPanel.animate().alpha(1f).translationY(0f)
+                .setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    private void animatePanelOut() {
+        if (settingsPanel == null || settingsPanel.getVisibility() != View.VISIBLE) return;
+        settingsPanel.animate().cancel();
+        settingsPanel.animate().alpha(0f).translationY(dp(16))
+                .setDuration(160).setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> settingsPanel.setVisibility(View.GONE)).start();
     }
 
     private void addPanelItem(java.util.List<View> items, int id) {
@@ -1855,7 +1876,7 @@ public class PlayerActivity extends AppCompatActivity {
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (settingsPanel != null && settingsPanel.getVisibility() == View.VISIBLE
                 && (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE)) {
-            settingsPanel.setVisibility(View.GONE);
+            animatePanelOut();
             if (activeTab != null) activeTab.requestFocus();
             return true;
         }
