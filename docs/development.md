@@ -69,4 +69,3 @@
 - 模拟器无 4K HEVC Main10 与 MPEG-2 解码能力；弹幕服务（默认端口 `9321`）未在测试 NAS 开放，弹幕功能无法端到端验证。
 - 电视首页首屏黑边/作品名遮挡：根因未定位（怀疑电视 overscan 或桌面壳裁剪），待真机反馈后排查。
 - 维护债：`HomeActivity` ≈4k 行、`PlayerActivity` ≈2k 行；部分列表加载 `onFailure` 仍静默；登录态失效无全局兜底（`AuthInterceptor` 只塞 token，无 401 challenge）。
-- `update.json` 为上游遗留清单，当前 `UpdateManager` 已不读取，保留仅作历史参考。
