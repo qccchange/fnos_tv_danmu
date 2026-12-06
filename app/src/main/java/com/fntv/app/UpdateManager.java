@@ -27,14 +27,9 @@ public class UpdateManager {
     private final Button btnCheckUpdate;
     private final int currentVersionCode;
 
-    /** 更新源（按优先级） */
-    private static final String[] UPDATE_URLS = {
-            "https://raw.giteeusercontent.com/coffee710/fntv/raw/master/update.json",
-            "https://jsd.onmicrosoft.cn/gh/rgcaafe/fnos_tv_danmu@master/update.json",
-            "https://cdn.jsdelivr.net/gh/rgcaafe/fnos_tv_danmu@master/update.json",
-            "https://fastly.jsdelivr.net/gh/rgcaafe/fnos_tv_danmu@master/update.json",
-            "https://raw.githubusercontent.com/rgcaafe/fnos_tv_danmu/master/update.json"
-    };
+    /** 更新源：本 fork 的 GitHub Releases（api 通道比 raw 稳，且发布即生效，无需维护 update.json） */
+    private static final String RELEASE_API_URL =
+            "https://api.github.com/repos/qccchange/fnos_tv_danmu/releases/latest";
 
     private static final String TAG = "Update";
 
@@ -63,45 +58,40 @@ public class UpdateManager {
             try {
                 org.json.JSONObject json = null;
                 String usedUrl = "";
-                String ts = new java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.CHINA).format(new java.util.Date());
-                for (String url : UPDATE_URLS) {
-                    try {
-                        if (!url.contains("raw.githubusercontent.com")) {
-                            url = url + (url.contains("?") ? "&" : "?") + "t=" + ts;
+                try {
+                    String url = RELEASE_API_URL;
+                    Log.d(TAG, "尝试源: " + url);
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    c.setRequestProperty("User-Agent", "FNTV-UpdateManager");
+                    c.setInstanceFollowRedirects(true);
+                    c.connect();
+                    int code = c.getResponseCode();
+                    Log.d(TAG, "响应码: " + code + " 来自: " + url);
+                    if (code == 200) {
+                        java.io.BufferedReader r = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));
+                        StringBuilder sb = new StringBuilder();
+                        String l;
+                        while ((l = r.readLine()) != null) sb.append(l);
+                        r.close();
+                        json = new org.json.JSONObject(sb.toString());
+                        usedUrl = url;
+                    } else {
+                        try {
+                            java.io.BufferedReader er = new java.io.BufferedReader(
+                                    new java.io.InputStreamReader(c.getErrorStream(), "UTF-8"));
+                            StringBuilder eb = new StringBuilder();
+                            String el;
+                            while ((el = er.readLine()) != null) eb.append(el);
+                            er.close();
+                            Log.w(TAG, "错误响应: " + eb);
+                        } catch (Exception ignored) {
                         }
-                        Log.d(TAG, "尝试源: " + url);
-                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                        c.setConnectTimeout(8000);
-                        c.setReadTimeout(8000);
-                        c.setInstanceFollowRedirects(true);
-                        c.connect();
-                        int code = c.getResponseCode();
-                        Log.d(TAG, "响应码: " + code + " 来自: " + url);
-                        if (code == 200) {
-                            java.io.BufferedReader r = new java.io.BufferedReader(
-                                    new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));
-                            StringBuilder sb = new StringBuilder();
-                            String l;
-                            while ((l = r.readLine()) != null) sb.append(l);
-                            r.close();
-                            json = new org.json.JSONObject(sb.toString());
-                            usedUrl = url;
-                            break;
-                        } else {
-                            try {
-                                java.io.BufferedReader er = new java.io.BufferedReader(
-                                        new java.io.InputStreamReader(c.getErrorStream(), "UTF-8"));
-                                StringBuilder eb = new StringBuilder();
-                                String el;
-                                while ((el = er.readLine()) != null) eb.append(el);
-                                er.close();
-                                Log.w(TAG, "错误响应: " + eb);
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "源 \"" + url + "\" 失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                     }
+                } catch (Exception e) {
+                    Log.e(TAG, "源失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 }
 
                 if (json == null) {
@@ -112,16 +102,36 @@ public class UpdateManager {
                     return;
                 }
 
-                int remoteVersion = json.optInt("versionCode", 0);
-                final String versionName = json.optString("versionName", "");
-                final String apkUrl = json.optString("apkUrl", "");
-                final String changelog = json.optString("changelog", "暂无更新说明");
-                final boolean forceUpdate = json.optBoolean("forceUpdate", false);
+                final String versionName = json.optString("tag_name", "").replaceFirst("^v", "");
+                String apkUrl = "";
+                org.json.JSONArray assets = json.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        org.json.JSONObject a = assets.optJSONObject(i);
+                        if (a != null && a.optString("browser_download_url", "").endsWith(".apk")) {
+                            apkUrl = a.optString("browser_download_url");
+                            break;
+                        }
+                    }
+                }
+                final String fApkUrl = apkUrl;
+                final String changelog = json.optString("body", "暂无更新说明");
+                final boolean forceUpdate = false;
+                final int remoteVersion = parseVersionInt(versionName);
+                final int curVersion = parseVersionInt(BuildConfig.VERSION_NAME);
 
-                Log.d(TAG, "远程: v" + remoteVersion + " 本地: v" + currentVersionCode + " 来源: " + usedUrl);
+                Log.d(TAG, "远程: v" + remoteVersion + " 本地: v" + curVersion + " 来源: " + usedUrl);
 
-                final boolean isTestInstall = BuildConfig.DEBUG && remoteVersion <= currentVersionCode;
-                if (remoteVersion <= currentVersionCode && !isTestInstall) {
+                if (fApkUrl.isEmpty() && !versionName.isEmpty()) {
+                    activity.runOnUiThread(() -> {
+                        Toast.makeText(activity, "该版本没有可安装的 APK 附件", Toast.LENGTH_LONG).show();
+                        resetBtn();
+                    });
+                    return;
+                }
+
+                final boolean isTestInstall = BuildConfig.DEBUG && remoteVersion <= curVersion;
+                if (remoteVersion <= curVersion && !isTestInstall) {
                     activity.runOnUiThread(() -> {
                         Toast.makeText(activity, "已是最新版本", Toast.LENGTH_SHORT).show();
                         resetBtn();
@@ -132,7 +142,7 @@ public class UpdateManager {
                 final int fRemoteVersion = remoteVersion;
                 final String label = isTestInstall ? "测试安装（版本号不高于当前）" : "发现新版本 v" + versionName;
                 activity.runOnUiThread(() ->
-                        showUpdateDialog(label, changelog, forceUpdate, apkUrl, fRemoteVersion, isTestInstall));
+                        showUpdateDialog(label, changelog, forceUpdate, fApkUrl, fRemoteVersion, isTestInstall));
 
             } catch (Exception e) {
                 Log.e(TAG, "检查更新异常", e);
@@ -149,9 +159,15 @@ public class UpdateManager {
     private void showUpdateDialog(final String title, final String changelog,
                                    final boolean forceUpdate, final String apkUrl,
                                    final int remoteVersion, final boolean isTestInstall) {
+        android.widget.ScrollView sc = new android.widget.ScrollView(activity);
+        android.widget.TextView tv = new android.widget.TextView(activity);
+        int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
+        tv.setPadding(pad, pad / 2, pad, pad / 2);
+        tv.setText(changelog);
+        sc.addView(tv);
         new android.app.AlertDialog.Builder(activity)
                 .setTitle(title)
-                .setMessage(changelog)
+                .setView(sc)
                 .setCancelable(!forceUpdate)
                 .setPositiveButton(isTestInstall ? "测试安装器" : "立即更新", (dialog, which) -> {
                     dialog.dismiss();
@@ -377,6 +393,19 @@ public class UpdateManager {
     }
 
     // ========== 工具 ==========
+
+    /** "1.2.9" → 10209；用于版本比较（最多四段，缺失补 0） */
+    private static int parseVersionInt(String v) {
+        if (v == null) return 0;
+        String[] parts = v.replaceFirst("^v", "").split("\\.");
+        int n = 0;
+        for (int i = 0; i < Math.min(parts.length, 4); i++) {
+            int p;
+            try { p = Integer.parseInt(parts[i].trim()); } catch (Exception e) { p = 0; }
+            n = n * 10000 + Math.max(0, Math.min(p, 9999));
+        }
+        return n;
+    }
 
     private static String bytesToHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder();
