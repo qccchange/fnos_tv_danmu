@@ -400,7 +400,14 @@ public class PlayerActivity extends AppCompatActivity {
                             if (resp.isSuccessful() && resp.body() != null && resp.body().data != null
                                     && resp.body().data.list != null && !resp.body().data.list.isEmpty()
                                     && episodeManager != null) {
-                                episodeManager.setExternalPlaylist(resp.body().data.list, itemGuid);
+                                // 服务端 item/list 顺序不定（实测按名倒序），统一改为按名升序
+                                java.util.List<PlayListItem> list = resp.body().data.list;
+                                java.util.Collections.sort(list, (a, b) -> {
+                                    String ta = a.title == null ? "" : a.title;
+                                    String tb = b.title == null ? "" : b.title;
+                                    return ta.compareToIgnoreCase(tb);
+                                });
+                                episodeManager.setExternalPlaylist(list, itemGuid);
                             }
                         }
 
