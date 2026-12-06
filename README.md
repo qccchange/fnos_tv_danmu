@@ -7,7 +7,9 @@
 ## 📥 下载与使用
 
 ### 方式一：直接下载 APK
-从 [Releases](https://github.com/rgcaafe/fnos_tv_danmu/releases) 页面下载最新版本的 APK 安装包，在 Android 电视/手机上安装即可使用。
+从 [Releases](https://github.com/qccchange/fnos_tv_danmu/releases) 页面下载最新版本的 APK 安装包，在 Android 电视/手机上安装即可使用。
+
+> 开发者/维护者：环境、签名、发版流程、验证配方与代码契约见 [docs/development.md](docs/development.md)。
 
 ### 方式二：本地构建
 
@@ -121,7 +123,8 @@ release.key.password=<密钥密码>
 - 检查网络连接质量
 
 ### Q：如何更新？
-- 设置页 → 检查更新，支持 CDN 加速下载安装
+- 设置页 → 检查更新，读取本仓库 GitHub Releases（自 v1.3.0 起）
+- v1.3.0 之前的旧版本内置更新源指向上游仓库，需先手动安装一次新版 APK
 - 也可手动下载 APK 安装
 
 ---
