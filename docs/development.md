@@ -61,6 +61,7 @@
 - **返回导航视图寄存**：`NavFrame.cachedViews/cachedScrollY`；`showDetail` 在 `removeAllViews` 前 stash；恢复时重挂 + PreDraw 一次性监听恢复滚动 + 重启懒加载链；恢复焦点必须跳过隐藏目标。
 - **图片加载**：`SimpleImageLoader.showImage` 到位即移除 shimmer 视图；LruCache 32MB + `largeHeap`；缓存命中不淡入。
 - **设计令牌**：字号梯度/安全区/控件高度在 `dimens.xml`；运动令牌 `MOTION_FAST=150 / BASE=220 / SLOW=320` + `decelerate`；首页 hero 占屏高 `0.45`、详情 `0.55`。
+- **焦点放大必须配套裁剪放开**：卡片聚焦 scale 1.04（`focusScale`/`focus_scale.xml`），上下溢出约 4~5dp；行容器默认 `clipToPadding=true` 会把溢出裁在内容盒边缘，绿环上下边被切（只余左右两侧）。承载放大卡片的行/滚动容器须调 `allowFocusOverflow()`；页面视口仍由 ScrollView 裁剪，不会画进导航栏。
 - **收藏为本地收藏**，不写飞牛服务器，UI 已明示。
 - **字体缩放**只作用于代码动态设置的文字（`dimen()` 乘 `fontScale`）；XML 静态字号不跟随但不会裁切。
 - **叠加文字不跟主题**：视频/深色 scrim 上的文字（播放器顶栏/控制行/信息面板、hero 衬底 meta、轮播 meta）用 `text_on_scrim` / `text_on_scrim_strong`（深浅主题同值，仅 values/ 定义）。跟主题的令牌在浅色主题下于暗帧上不可见（P3 播放器浅色验证踩实：返回 glyph、顶栏标题、控制行右 pills）。

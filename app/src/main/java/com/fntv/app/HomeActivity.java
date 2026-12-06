@@ -173,6 +173,7 @@ public class HomeActivity extends AppCompatActivity {
         panelSettings = findViewById(R.id.panelSettings);
         moviesContainer = findViewById(R.id.moviesGridContainer);
         libraryContainer = findViewById(R.id.libraryGridContainer);
+        allowFocusOverflow(moviesContainer, libraryContainer);
         etSearch = findViewById(R.id.etSearch);
         tvMoviesLoading = findViewById(R.id.tvMoviesLoading);
         tvLibraryLoading = findViewById(R.id.tvLibraryLoading);
@@ -674,6 +675,7 @@ public class HomeActivity extends AppCompatActivity {
             row.addView(card);
         }
 
+        allowFocusOverflow(hsv, row);
         hsv.addView(row);
         cont.addView(hsv);
         // 继续观看是第一优先位：默认 hero 镜像其首条（之后随卡片焦点走）
@@ -932,6 +934,7 @@ public class HomeActivity extends AppCompatActivity {
                     .setDuration(MOTION_FAST).setInterpolator(MOTION_EASE).start();
         }
 
+        allowFocusOverflow(hsv, row);
         hsv.addView(row);
         cont.addView(hsv);
         restoreFocusIfNeeded();
@@ -1155,6 +1158,7 @@ public class HomeActivity extends AppCompatActivity {
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
+            allowFocusOverflow(row);
             int inRow = Math.min(cols, list.size() - idx);
             for (int c = 0; c < cols && idx + c < list.size(); c++) {
                 PlayListItem pli = list.get(idx + c);
@@ -2332,6 +2336,7 @@ public class HomeActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(body);
         folderBody = body;
+        allowFocusOverflow(folderBody);
 
         final List<PlayListItem> base = new ArrayList<>();
         if (info != null && info.item != null && info.item.guid != null) {
@@ -2929,6 +2934,7 @@ public class HomeActivity extends AppCompatActivity {
                 row.addView(sp);
             }
         }
+        allowFocusOverflow(hsv, row);
         hsv.addView(row);
         cont.addView(hsv);
     }
@@ -3262,6 +3268,18 @@ public class HomeActivity extends AppCompatActivity {
             int glow = accentColor();
             v.setOutlineSpotShadowColor(glow);
             v.setOutlineAmbientShadowColor(glow);
+        }
+    }
+
+    /**
+     * 焦点放大溢出保护：卡片聚焦 scale 1.04 后上下各溢出约 4~5dp，
+     * 行容器默认 clipToPadding=true 会把溢出裁在内容盒边缘，绿环上下边被切。
+     * 对承载放大卡片的行/滚动容器放开裁剪（页面视口仍由 ScrollView 裁剪，不会画进导航栏）。
+     */
+    private void allowFocusOverflow(ViewGroup... vs) {
+        for (ViewGroup v : vs) {
+            v.setClipChildren(false);
+            v.setClipToPadding(false);
         }
     }
 
@@ -3743,6 +3761,7 @@ public class HomeActivity extends AppCompatActivity {
                 row.addView(card);
             }
 
+        allowFocusOverflow(hsv, row);
         hsv.addView(row);
         section.addView(hsv);
         section.addView(makeSpacer(16));
@@ -3898,6 +3917,7 @@ public class HomeActivity extends AppCompatActivity {
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
+            allowFocusOverflow(row);
             int inRow = Math.min(cols, list.size() - idx);
             for (int c = 0; c < cols && idx + c < list.size(); c++) {
                 PlayListItem pli = list.get(idx + c);
