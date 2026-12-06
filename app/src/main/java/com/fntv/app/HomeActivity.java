@@ -24,6 +24,7 @@ import com.fntv.app.util.SimpleImageLoader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import retrofit2.Call;
@@ -809,6 +810,7 @@ public class HomeActivity extends AppCompatActivity {
                         fi.ts, fi.duration, fi.parentGuid, fi.type);
             }
         });
+        attachLongPressMenu(card, () -> showItemActionMenu(fi));   // 长按=操作菜单（与浏览卡一致）
 
         return card;
     }
@@ -1115,12 +1117,20 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
-    /** 条目操作菜单（长按触发）：非破坏项直发；移除/删除/编辑走确认弹窗；契约逐条实测 */
+    /** 条目操作菜单（长按触发）：播放快捷置顶、破坏性项置底（遥控器防误触）；
+     *  非破坏项直发；移除/删除/编辑走确认弹窗；契约逐条实测 */
     private void showItemActionMenu(PlayListItem item) {
         if (item == null || item.guid == null) return;
         final boolean w = item.watched == 1, f = item.isFavorite == 1;
         final List<String> names = new ArrayList<>();
         final List<Runnable> actions = new ArrayList<>();
+        if (item.isPlayable()) {
+            names.add("播放");
+            actions.add(() -> launchPlayer(item.guid, item.title,
+                    item.tvTitle != null ? item.tvTitle : "", item.episodeNumber,
+                    item.poster, item.getCategoryLabel(), item.ts, item.duration,
+                    item.parentGuid, item.type));
+        }
         names.add(w ? "标记未看" : "标记已看");
         actions.add(() -> itemAction(w, f, 0, item));
         names.add(f ? "取消收藏" : "收藏");
@@ -1129,12 +1139,12 @@ public class HomeActivity extends AppCompatActivity {
             names.add(w ? "全部标记未看" : "全部标记已看");
             actions.add(() -> bulkWatch(item, !w));
         }
-        names.add("从媒体库移除…");
-        actions.add(() -> showRemoveDialog(item));
         names.add("文件信息");
         actions.add(() -> showFileInfoDialog(item));
         names.add("编辑元数据…");
         actions.add(() -> showEditDialog(item));
+        names.add("从媒体库移除…");
+        actions.add(() -> showRemoveDialog(item));
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(item.getDisplayTitle())
                 .setItems(names.toArray(new String[0]), (d, which) -> actions.get(which).run())
@@ -1273,9 +1283,31 @@ public class HomeActivity extends AppCompatActivity {
         });
     }
 
+    /** 变更刷新：按导航栈顶帧类型分派。
+     *  不能拿 currentBrowseGuid 当当前页依据——它进详情/回首页都不清空，是残留值：
+     *  首页长按删除会误刷进已脱离视图树的旧浏览容器，文件夹详情里的变更则完全刷不到。 */
     private void reFetchAfterMutation() {
-        if (currentBrowseGuid != null) reFetchLibraryItems();
-        else if (currentTab == 0) loadOverview();
+        NavFrame top = navStack.peek();
+        if (top != null) {
+            if (top.type == NAV_DETAIL) {
+                // 文件夹详情（网格子项菜单可达变更）：作废子项缓存强制重取，整页重建
+                if (top.item != null
+                        && ("Directory".equals(top.item.type) || "Folder".equals(top.item.type))) {
+                    folderChildrenGuid = null;
+                    renderFrame(top);
+                }
+                return;   // 其余详情帧菜单不可达变更，不刷新防误清页面
+            }
+            if (top.type == NAV_BROWSE_MOVIE || top.type == NAV_BROWSE_LIB) {
+                reFetchLibraryItems();
+                return;
+            }
+            if (top.type == NAV_OVERVIEW) {
+                loadOverview();
+                return;
+            }
+        }
+        if (currentTab == 0) loadOverview();
         else if (currentTab == 1) loadMediaLibraries();
     }
 
@@ -1337,23 +1369,71 @@ public class HomeActivity extends AppCompatActivity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(12), dp(20), 0);
         final EditText etTitle = editRow(form, "标题", strOf(d, "title"), boolOf(d, "title_locked"));
+        etTitle.setSingleLine(true);
         final EditText etOverview = editRow(form, "简介", strOf(d, "overview"), boolOf(d, "overview_locked"));
-        etOverview.setMinLines(3);
+        etOverview.setMinLines(2);
         final EditText etRating = editRow(form, "评分", strOf(d, "rating"), boolOf(d, "rating_locked"));
         etRating.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+
+        // 分级：契约带 content_rating_opts 时走下拉（TV 遥控器选比键盘输友好），否则不渲染
+        final String[] contentRating = {strOf(d, "content_rating")};
+        if (d.has("content_rating") && !boolOf(d, "content_rating_locked")) {
+            formLabel(form, "分级");
+            final TextView picker = new TextView(this);
+            picker.setText((contentRating[0].isEmpty() ? "未设置" : contentRating[0]) + " ▾");
+            picker.setBackgroundResource(R.drawable.bg_input);
+            picker.setTextColor(c(R.color.text_primary));
+            picker.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+            picker.setPadding(dp(12), dp(10), dp(12), dp(10));
+            picker.setFocusable(true);
+            picker.setOnClickListener(v -> {
+                final String[] opts = strArray(d, "content_rating_opts");
+                if (opts.length == 0) return;
+                int cur = 0;
+                for (int i = 0; i < opts.length; i++) if (opts[i].equals(contentRating[0])) { cur = i; break; }
+                showOptionDialog("分级", opts, cur, idx -> {
+                    contentRating[0] = opts[idx];
+                    picker.setText(opts[idx] + " ▾");
+                });
+            });
+            form.addView(picker, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        // 日期字段按契约存在性渲染：剧集有首播/末播，电影有上映日期；locked 的不渲染
+        final LinkedHashMap<String, EditText> dateFields = new LinkedHashMap<>();
+        addDateRow(form, dateFields, d, "first_air_date", "首播日期");
+        addDateRow(form, dateFields, d, "last_air_date", "末播日期");
+        addDateRow(form, dateFields, d, "air_date", "上映日期");
+        final EditText etTrim = editRow(form, "IMDb ID", strOf(d, "trim_id"), false);
+        etTrim.setSingleLine(true);
+
+        // 字段扩后表单必超屏高：ScrollView 兜底（TV DPAD 移动焦点自动带动滚动）
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(form, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("编辑元数据")
-                .setView(form)
+                .setView(scroll)
                 .setPositiveButton("保存", (dlg, w) -> {
                     Map<String, Object> body = new HashMap<>();
                     body.put("item_guid", item.guid);
                     body.put("title", etTitle.getText().toString());
                     body.put("overview", etOverview.getText().toString());
                     try { body.put("rating", Double.parseDouble(etRating.getText().toString())); } catch (Exception ignored) {}
+                    if (!contentRating[0].isEmpty()) body.put("content_rating", contentRating[0]);
+                    for (Map.Entry<String, EditText> e : dateFields.entrySet()) {
+                        String v = e.getValue().getText().toString().trim();
+                        if (!v.isEmpty()) body.put(e.getKey(), v);
+                    }
+                    String trim = etTrim.getText().toString().trim();
+                    if (!trim.isEmpty()) body.put("trim_id", trim);
                     apiManager.getApi().saveEditDetail(body).enqueue(new Callback<ApiResponse<Object>>() {
                         @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
                             boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0;
                             Toast.makeText(HomeActivity.this, ok ? "已保存" : "保存失败", Toast.LENGTH_SHORT).show();
+                            if (ok) reFetchAfterMutation();   // 保存后刷新列表，否则卡片标题滞留旧值
                         }
                         @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
                             Toast.makeText(HomeActivity.this, "保存失败", Toast.LENGTH_SHORT).show();
@@ -1362,6 +1442,38 @@ public class HomeActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    /** 日期行：契约有该键且非 null 且未锁定才渲染，值收集进 out 供保存组包。
+     *  单行：EditText 默认多行，遥控器 ENTER 会把换行混进日期值 */
+    private void addDateRow(LinearLayout form, LinkedHashMap<String, EditText> out,
+                            com.google.gson.JsonObject d, String key, String label) {
+        if (!d.has(key) || d.get(key).isJsonNull() || boolOf(d, key + "_locked")) return;
+        EditText et = editRow(form, label, strOf(d, key), false);
+        et.setSingleLine(true);
+        out.put(key, et);
+    }
+
+    private TextView formLabel(LinearLayout parent, String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(c(R.color.text_hint));
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        parent.addView(tv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return tv;
+    }
+
+    private String[] strArray(com.google.gson.JsonObject d, String key) {
+        try {
+            if (d.has(key) && d.get(key).isJsonArray()) {
+                com.google.gson.JsonArray arr = d.getAsJsonArray(key);
+                String[] out = new String[arr.size()];
+                for (int i = 0; i < arr.size(); i++) out[i] = arr.get(i).getAsString();
+                return out;
+            }
+        } catch (Exception ignored) {}
+        return new String[0];
     }
 
     private EditText editRow(LinearLayout parent, String label, String value, boolean locked) {

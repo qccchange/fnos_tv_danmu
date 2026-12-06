@@ -62,7 +62,11 @@
 - **图片加载**：`SimpleImageLoader.showImage` 到位即移除 shimmer 视图；LruCache 32MB + `largeHeap`；缓存命中不淡入。
 - **设计令牌**：字号梯度/安全区/控件高度在 `dimens.xml`；运动令牌 `MOTION_FAST=150 / BASE=220 / SLOW=320` + `decelerate`；首页 hero 占屏高 `0.45`、详情 `0.55`。
 - **焦点放大必须配套裁剪放开**：卡片聚焦 scale 1.04（`focusScale`/`focus_scale.xml`），上下溢出约 4~5dp；行容器默认 `clipToPadding=true` 会把溢出裁在内容盒边缘，绿环上下边被切（只余左右两侧）。承载放大卡片的行/滚动容器须调 `allowFocusOverflow()`；页面视口仍由 ScrollView 裁剪，不会画进导航栏。
-- **已看/收藏契约（NAS + Web bundle 双实测）**：`POST/DELETE /item/watched`、`PUT/DELETE /item/favorite` 的 body 均为 `{"item_guid": guid}`（不是 `guid`，错键报 Invalid Params）。长按菜单已接四向操作。Web bundle 还暴露 `POST /item/refresh`（库重扫）、`DELETE /item/media/batch`（批量删除）、`POST /item/getEditDetail` 等，未接入。
+- **已看/收藏契约（NAS + Web bundle 双实测）**：`POST/DELETE /item/watched`、`PUT/DELETE /item/favorite` 的 body 均为 `{"item_guid": guid}`（不是 `guid`，错键报 Invalid Params）。长按菜单已接四向操作。`getEditDetail`/`saveEditDetail` 已接编辑表单；库重扫走实测的 `POST /mdb/scan/{guid}`；Web bundle 的 `POST /item/refresh`、`DELETE /item/media/batch` 仍未接入。
+- **长按菜单排序契约**：可播放项「播放」置顶（快捷通道），破坏性「从媒体库移除…」置底（遥控器防误触）；「全部标记已看/未看」仅 `isFolder()` 项（文件夹/剧集），电影/视频项无。
+- **变更刷新按导航栈顶帧分派**（`reFetchAfterMutation`）：`currentBrowseGuid` 是残留值（进详情/回首页不清空），拿它当当前页依据会误刷——首页删除刷进已脱离视图树的旧浏览容器、文件夹详情里的变更完全刷不到。文件夹详情刷新 = 作废 `folderChildrenGuid` 缓存 + `renderFrame(top)` 整页重建。
+- **编辑表单契约**：`getEditDetail` 每字段带 `*_locked` 标记；locked 字段禁用置灰、日期类 locked 不渲染；`content_rating` 带 `content_rating_opts` 时走下拉（嵌套 `showOptionDialog`）。**EditText 默认多行**：遥控器 ENTER 会把换行混进日期/标题/IMDb 等单值字段，必须 `setSingleLine(true)`（实测 `&#10;` 前缀混入日期值）。
+- **验证配方坑：uiautomator dump 会裁掉 ScrollView 视口外整节点的辅助树**（部分露出的节点 bounds 被裁到露出部分）。dump 里"少一行"≠代码没渲染，用焦点移动滚动 + 截图确认，别急着改代码。
 - **Retrofit 2.6.4 坑**：`@DELETE` 配 `@Body` 运行时抛 `IllegalArgumentException: Non-body HTTP method cannot contain @Body`；带 body 的 DELETE 须用 `@HTTP(method="DELETE", hasBody=true)`。
 - **模拟器长按不可模拟**：`adb input keyevent --longpress` 保持时间不足长按阈值；`sendevent` 被 SELinux 拒（production build 无 root）。长按 OK 路径只能真机验证；MENU 键路径与 OK 长按共用同一菜单代码，模拟器用 MENU 键回归。
 - **收藏为本地收藏**，不写飞牛服务器，UI 已明示。
