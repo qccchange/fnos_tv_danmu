@@ -228,8 +228,8 @@ DPAD 遥控器友好
                 android:id="@+id/settingsHeader"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp">
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -257,7 +257,10 @@ DPAD 遥控器友好
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="16dp">
 
                     <!-- 主题：深色默认 / 浅色可选 -->
                     <RelativeLayout

@@ -662,13 +662,14 @@ public class HomeActivity extends AppCompatActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(5), dp(4), dp(5), dp(4));
+        // 行左缘对齐页面 inset：首卡不留左 margin，卡间距由右 margin 承担
+        row.setPadding(0, dp(4), 0, dp(4));
 
         for (PlayListItem item : items) {
             View card = makeContinueCard(item);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     dp(240), ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(dp(12), 0, dp(12), 0);
+            lp.setMargins(row.getChildCount() == 0 ? 0 : dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
         }
@@ -913,12 +914,13 @@ public class HomeActivity extends AppCompatActivity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(6), dp(4), dp(6), dp(4));
+        // 行左缘对齐页面 inset：首卡不留左 margin，卡间距由右 margin 承担
+        row.setPadding(0, dp(4), 0, dp(4));
 
         for (int i = 0; i < items.size(); i++) {
             View card = makeItemCard(items.get(i));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(110), ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(dp(12), 0, dp(12), 0);
+            lp.setMargins(i == 0 ? 0 : dp(12), 0, dp(12), 0);
             card.setLayoutParams(lp);
             row.addView(card);
             // stagger 揭示：仅首次填充运行（populateGrid 只在构建时调用，滚动复用直出）

@@ -10,7 +10,7 @@
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/bg_button_pressed" />
-            <corners android:radius="@dimen/tv_chip_radius" />
+            <corners android:radius="@dimen/tv_card_radius" />
         </shape>
     </item>
     <item>

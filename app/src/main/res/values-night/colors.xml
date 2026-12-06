@@ -16,6 +16,8 @@
     <color name="bg_card_focused">#FF2C3A30</color>
     <color name="bg_chip">#18FFFFFF</color>
     <color name="bg_chip_focus">#44FFFFFF</color>
+    <!-- scrim 终点：深色收进页面底色，hero 下缘无缝 -->
+    <color name="scrim_end">@color/bg_dark</color>
 
     <!-- 文字 -->
     <color name="text_primary">#FFEEEEEE</color>
