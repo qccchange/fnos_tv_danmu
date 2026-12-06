@@ -33,7 +33,8 @@ import retrofit2.Response;
 public class HomeActivity extends AppCompatActivity {
 
     private Button tabMovies, tabLibrary, tabSettings;
-    private Button btnRefresh;
+    private View btnRefresh;
+    private ImageView ivRefreshIcon;
     private List<PlayListItem> pendingFolderPlaylist = null;
     private int folderViewMode = 0;   // 0=列表（默认） 1=网状
     private int folderSortCol = 0;    // 0=名称（默认） 1=时长
@@ -167,7 +168,14 @@ public class HomeActivity extends AppCompatActivity {
         tabLibrary = findViewById(R.id.tabLibrary);
         tabSettings = findViewById(R.id.tabSettings);
         btnRefresh = findViewById(R.id.btnRefresh);
+        ivRefreshIcon = findViewById(R.id.ivRefreshIcon);
         btnRefresh.setOnClickListener(v -> refreshHome());
+        // 图标着色跟焦点：默认 text_secondary，聚焦换种子色（vector 基色与 day/night 同源）
+        btnRefresh.setOnFocusChangeListener((v, hasFocus) -> {
+            if (ivRefreshIcon != null) {
+                ivRefreshIcon.setColorFilter(hasFocus ? accentColor() : c(R.color.text_secondary));
+            }
+        });
         panelMovies = findViewById(R.id.panelMovies);
         panelLibrary = findViewById(R.id.panelLibrary);
         panelSettings = findViewById(R.id.panelSettings);
@@ -392,7 +400,7 @@ public class HomeActivity extends AppCompatActivity {
     private void refreshHome() {
         if (refreshing || currentTab == 2) return;
         refreshing = true;
-        btnRefresh.setText("刷新中");
+        startRefreshSpin();
         if (currentTab == 0) loadOverview();
         else loadMediaLibraries();
         refreshPoll(0);
@@ -407,7 +415,19 @@ public class HomeActivity extends AppCompatActivity {
 
     private void stopRefresh() {
         refreshing = false;
-        btnRefresh.setText("刷新");
+        if (refreshSpin != null) { refreshSpin.cancel(); refreshSpin = null; }
+        if (ivRefreshIcon != null) ivRefreshIcon.setRotation(0f);
+    }
+
+    /** 刷新中反馈：图标匀速自转（替代旧"刷新中"文字），stopRefresh 时停止并归位 */
+    private android.animation.ObjectAnimator refreshSpin;
+    private void startRefreshSpin() {
+        if (ivRefreshIcon == null || refreshSpin != null) return;
+        refreshSpin = android.animation.ObjectAnimator.ofFloat(ivRefreshIcon, "rotation", 0f, 360f);
+        refreshSpin.setDuration(900);
+        refreshSpin.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        refreshSpin.setInterpolator(new android.view.animation.LinearInterpolator());
+        refreshSpin.start();
     }
 
     /** 进入媒体库浏览页（同层重复点击不重复压栈） */

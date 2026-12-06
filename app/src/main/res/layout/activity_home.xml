@@ -69,19 +69,27 @@ DPAD 遥控器友好
 
     </LinearLayout>
 
-    <Button
+    <!-- 刷新：图标按钮（与 Tab 同高；聚焦环沿用 selector_tab_top；刷新中图标旋转） -->
+    <FrameLayout
         android:id="@+id/btnRefresh"
-        android:layout_width="wrap_content"
+        android:layout_width="48dp"
         android:layout_height="44dp"
         android:layout_gravity="center_vertical|end"
         android:layout_marginEnd="24dp"
         android:background="@drawable/selector_tab_top"
+        android:clickable="true"
+        android:contentDescription="刷新"
         android:focusable="true"
-        android:nextFocusLeft="@+id/tabSettings"
-        android:text="刷新"
-        android:textAllCaps="false"
-        android:textColor="@color/tab_text"
-        android:textSize="@dimen/tv_text_caption" />
+        android:nextFocusLeft="@+id/tabSettings">
+
+        <ImageView
+            android:id="@+id/ivRefreshIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh" />
+    </FrameLayout>
 
     </FrameLayout>
 
