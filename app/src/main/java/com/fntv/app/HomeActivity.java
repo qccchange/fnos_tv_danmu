@@ -481,8 +481,10 @@ public class HomeActivity extends AppCompatActivity {
 
         // 首页顶部 FeaturedCarousel（占位，稍后由 loadContinueWatching 填充）
         FrameLayout carouselBox = new FrameLayout(this);
+        // 高度按屏高比例（35%），替代固定 dp：电视/模拟器密度不同也能铺满首屏
+        int carouselH = (int) (getResources().getDisplayMetrics().heightPixels * 0.35f);
         carouselBox.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220)));
+                ViewGroup.LayoutParams.MATCH_PARENT, carouselH));
         carouselBox.setTag("featured_carousel");
         carouselBox.setBackgroundResource(R.drawable.bg_card);
         moviesContainer.addView(carouselBox);
@@ -1726,7 +1728,7 @@ public class HomeActivity extends AppCompatActivity {
             // Hero 容器：全幅氛围图 + 双渐变 + 标题锁版 + 主 CTA 钉在图内（Netflix/tvOS 10 英尺惯例）
             FrameLayout hero = new FrameLayout(this);
             hero.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, (int) (screenH * 0.46f)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, (int) (screenH * 0.55f)));
 
             // 氛围图：有横版大图 → 清晰 CENTER_CROP 出血；只剩竖版海报 → 降采样模糊铺底（Plex 式兜底，避免黑边和竖图硬裁）
             final boolean hasBackdrop = info.item != null && info.item.backdrops != null
