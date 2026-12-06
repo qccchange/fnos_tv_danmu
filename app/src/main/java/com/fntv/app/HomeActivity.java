@@ -1089,7 +1089,61 @@ public class HomeActivity extends AppCompatActivity {
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
+        // 长按 OK（≥600ms）或 MENU 键弹操作菜单；消费 UP 事件防止误触进详情
+        final long[] downAt = {0};
+        card.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode == android.view.KeyEvent.KEYCODE_MENU
+                    && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                showItemActionMenu((PlayListItem) card.getTag());
+                return true;
+            }
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                    || keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                        && event.getRepeatCount() == 0) {   // 只记首次 DOWN，auto-repeat 会刷新 eventTime
+                    downAt[0] = event.getEventTime();
+                } else if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                        && event.getEventTime() - downAt[0] >= 600) {
+                    showItemActionMenu((PlayListItem) card.getTag());
+                    return true;
+                }
+            }
+            return false;
+        });
         return card;
+    }
+
+    /** 条目操作菜单（长按触发）：已看/收藏双向，均非破坏可逆；契约实测 {"item_guid": guid} */
+    private void showItemActionMenu(PlayListItem item) {
+        if (item == null || item.guid == null) return;
+        final boolean w = item.watched == 1, f = item.isFavorite == 1;
+        String[] names = new String[]{ w ? "标记未看" : "标记已看", f ? "取消收藏" : "收藏" };
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(item.getDisplayTitle())
+                .setItems(names, (d, which) -> itemAction(w, f, which, item))
+                .show();
+    }
+
+    private void itemAction(boolean wasWatched, boolean wasFav, int which, PlayListItem item) {
+        Object body = java.util.Collections.singletonMap("item_guid", item.guid);
+        Call<ApiResponse<Object>> call;
+        if (which == 0) call = wasWatched ? apiManager.getApi().setUnwatched(body) : apiManager.getApi().setWatched(body);
+        else call = wasFav ? apiManager.getApi().setUnfavorite(body) : apiManager.getApi().setFavorite(body);
+        call.enqueue(new Callback<ApiResponse<Object>>() {
+            @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
+                boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0;
+                if (ok) {
+                    if (which == 0) item.watched = wasWatched ? 0 : 1;
+                    else item.isFavorite = wasFav ? 0 : 1;
+                }
+                Toast.makeText(HomeActivity.this, ok
+                        ? (which == 0 ? (wasWatched ? "已标记未看" : "已标记已看") : (wasFav ? "已取消收藏" : "已收藏"))
+                        : "操作失败", Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
+                Toast.makeText(HomeActivity.this, "操作失败: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
 
@@ -3003,6 +3057,7 @@ public class HomeActivity extends AppCompatActivity {
         return card;
     }
 
+    /** 媒体库卡：方形 2×2 拼贴（最新加入的海报）+ 名称/类别 */
     private View makeLibCard(MediaDbItem lib) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -3010,21 +3065,28 @@ public class HomeActivity extends AppCompatActivity {
         focusScale(card);
         card.setPadding(6, 6, 6, 6);
         card.setFocusable(true);
-        card.setLayoutParams(new LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.setLayoutParams(new LinearLayout.LayoutParams(dp(168), ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        FrameLayout posterWrap = new FrameLayout(this);
-        posterWrap.setLayoutParams(new LinearLayout.LayoutParams(
+        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        grid.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(156)));
-        RoundedImageView iv = new RoundedImageView(this);
-        iv.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackgroundResource(R.drawable.bg_poster_placeholder);
-        iv.setCornerRadius(dimenDp(R.dimen.tv_card_radius));
-        String imgUrl = makePosterUrl(lib.getFirstPoster());
-        if (imgUrl != null) iv.setTag(imgUrl);
-        posterWrap.addView(iv);
-        card.addView(posterWrap);
+        grid.setColumnCount(2);
+        grid.setRowCount(2);
+        for (int i = 0; i < 4; i++) {
+            RoundedImageView cell = new RoundedImageView(this);
+            android.widget.GridLayout.LayoutParams lp = new android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(i / 2, 1f),
+                    android.widget.GridLayout.spec(i % 2, 1f));
+            lp.width = 0; lp.height = 0;
+            int m = dp(2);
+            lp.setMargins(m, m, m, m);
+            cell.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            cell.setBackgroundResource(R.drawable.bg_poster_placeholder);
+            cell.setCornerRadius(dimenDp(R.dimen.tv_chip_radius));
+            grid.addView(cell, lp);
+        }
+        card.addView(grid);
+        loadLibCollage(lib, grid);
 
         TextView title = new TextView(this);
         title.setLayoutParams(new LinearLayout.LayoutParams(
@@ -3063,6 +3125,30 @@ public class HomeActivity extends AppCompatActivity {
             navigateBrowse(m.guid, m.title, true);
         });
         return card;
+    }
+
+    /** 库卡拼贴：create_time DESC 取最新加入的条目，前 4 个有海报的填进 2×2 格子 */
+    private void loadLibCollage(MediaDbItem lib, android.widget.GridLayout grid) {
+        if (lib == null || lib.guid == null) return;
+        apiManager.getApi().getItemList(ItemListRequest.browseLibrary(lib.guid))
+                .enqueue(new Callback<ApiResponse<ItemListResponse>>() {
+            @Override public void onResponse(Call<ApiResponse<ItemListResponse>> call, Response<ApiResponse<ItemListResponse>> response) {
+                if (!response.isSuccessful() || response.body() == null || response.body().code != 0
+                        || response.body().data == null || response.body().data.list == null) return;
+                int slot = 0;
+                for (PlayListItem it : response.body().data.list) {
+                    if (slot >= 4) break;
+                    if (it.poster == null || it.poster.isEmpty()) continue;  // 文件夹等无海报，跳过取下一条
+                    String url = makePosterUrl(it.poster);
+                    if (url != null && grid.getChildCount() > slot) {
+                        SimpleImageLoader.load(url, (RoundedImageView) grid.getChildAt(slot),
+                                apiManager.getClient());
+                    }
+                    slot++;
+                }
+            }
+            @Override public void onFailure(Call<ApiResponse<ItemListResponse>> call, Throwable t) {}
+        });
     }
 
 

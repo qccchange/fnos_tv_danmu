@@ -73,8 +73,19 @@ public interface FnApiService {
     Call<ResponseBody> getVideoUrl(@Path("guid") String guid);
 
     // ========== 状态记录 ==========
+    // 契约实测（NAS 抓包 + Web bundle 反推）：body 均为 {"item_guid": guid}
     @POST("api/v1/item/watched")
     Call<ApiResponse<Object>> setWatched(@Body Object req);
+
+    // Retrofit 2.6.4 的 @DELETE 校验不允许 @Body，用 @HTTP(hasBody=true) 绕过
+    @HTTP(method = "DELETE", path = "api/v1/item/watched", hasBody = true)
+    Call<ApiResponse<Object>> setUnwatched(@Body Object req);
+
+    @PUT("api/v1/item/favorite")
+    Call<ApiResponse<Object>> setFavorite(@Body Object req);
+
+    @HTTP(method = "DELETE", path = "api/v1/item/favorite", hasBody = true)
+    Call<ApiResponse<Object>> setUnfavorite(@Body Object req);
 
     @POST("api/v1/play/record")
     Call<ApiResponse<Object>> recordPlayStatus(@Body Object req);
