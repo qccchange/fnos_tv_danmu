@@ -43,6 +43,10 @@
     <!-- 状态语义色：ok/warn 不随种子色变，浅色主题取深档保对比度 -->
     <color name="status_ok">#FF2E7D32</color>
     <color name="status_warn">#FFB26A00</color>
+    <!-- 视频/深色 scrim 上的叠加文字：不随主题翻转（深浅主题同值，仅此处定义）；
+         播放器顶栏/控制行/hero 衬底等永远坐在暗 scrim 上，跟随主题会在暗帧上消失 -->
+    <color name="text_on_scrim">#FFB0B0B0</color>
+    <color name="text_on_scrim_strong">#FFEEEEEE</color>
     <color name="accent_gold">#FFFFD479</color>
     <color name="progress_track">#33000000</color>
     <color name="text_shadow">#99000000</color>

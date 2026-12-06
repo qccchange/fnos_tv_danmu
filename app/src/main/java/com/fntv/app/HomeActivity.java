@@ -835,7 +835,7 @@ public class HomeActivity extends AppCompatActivity {
 
         carouselMeta = new TextView(this);
         carouselMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-        carouselMeta.setTextColor(c(R.color.text_secondary));
+        carouselMeta.setTextColor(c(R.color.text_on_scrim));
         carouselMeta.setPadding(0, dp(4), 0, 0);
         bottom.addView(carouselMeta);
 
@@ -1811,7 +1811,7 @@ public class HomeActivity extends AppCompatActivity {
                 TextView crChip = new TextView(this);
                 crChip.setText(cr.matches("[A-Za-z][A-Za-z0-9 +-]{0,5}") ? cr + " 级" : cr);
                 crChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-                crChip.setTextColor(c(R.color.text_secondary));
+                crChip.setTextColor(c(R.color.text_on_scrim));
                 crChip.setBackgroundResource(R.drawable.bg_chip);
                 crChip.setPadding(dp(10), dp(3), dp(10), dp(3));
                 heroMeta.addView(crChip);
@@ -1839,7 +1839,7 @@ public class HomeActivity extends AppCompatActivity {
             TextView shortMeta = new TextView(this);
             shortMeta.setText(hm.toString());
             shortMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-            shortMeta.setTextColor(c(R.color.text_secondary));
+            shortMeta.setTextColor(c(R.color.text_on_scrim));
             shortMeta.setShadowLayer(4, 0, 1, c(R.color.text_shadow));
             heroMeta.addView(shortMeta);
             heroText.addView(heroMeta);

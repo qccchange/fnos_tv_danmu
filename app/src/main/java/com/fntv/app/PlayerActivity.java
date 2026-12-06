@@ -1439,7 +1439,7 @@ public class PlayerActivity extends AppCompatActivity {
             tab.setId(tabIds[i]);
             tab.setText(labels[i]);
             tab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-            tab.setTextColor(c(R.color.text_secondary));
+            tab.setTextColor(c(R.color.text_on_scrim));
             tab.setBackgroundResource(R.drawable.bg_control_btn);
             tab.setFocusable(true);
             tab.setMinWidth(0); tab.setMinHeight(0);
@@ -1500,7 +1500,7 @@ public class PlayerActivity extends AppCompatActivity {
         danmuBtn.setId(R.id.btn_panel_danmu);
         danmuBtn.setText("弹幕设置");
         danmuBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-        danmuBtn.setTextColor(c(R.color.text_secondary));
+        danmuBtn.setTextColor(c(R.color.text_on_scrim));
         danmuBtn.setBackgroundResource(R.drawable.bg_control_btn);
         danmuBtn.setFocusable(true);
         danmuBtn.setOnClickListener(v -> danmuManager.showSettings());
@@ -1514,7 +1514,7 @@ public class PlayerActivity extends AppCompatActivity {
         lockBtn.setId(R.id.btn_panel_lock);
         lockBtn.setText("锁定画面");
         lockBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
-        lockBtn.setTextColor(c(R.color.text_secondary));
+        lockBtn.setTextColor(c(R.color.text_on_scrim));
         lockBtn.setBackgroundResource(R.drawable.bg_control_btn);
         lockBtn.setFocusable(true);
         lockBtn.setOnClickListener(v -> {
@@ -1535,7 +1535,7 @@ public class PlayerActivity extends AppCompatActivity {
         showCtrl(true);
         activeTab = tab;
         for (Button b : tabButtons) {
-            b.setTextColor(b == tab ? c(R.color.text_white) : c(R.color.text_secondary));
+            b.setTextColor(b == tab ? c(R.color.text_white) : c(R.color.text_on_scrim));
         }
 
         java.util.List<View> items = new java.util.ArrayList<>();
