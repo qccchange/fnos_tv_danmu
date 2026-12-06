@@ -83,7 +83,6 @@ public class PlayerActivity extends AppCompatActivity {
     private boolean isHwDecode = true;
     private EpisodeManager episodeManager;
     private int seasonNumber = 1;
-    private long backPressedTime = 0;
     private CloudStreamManager cloudStreamManager;
     private boolean useHls = false;
     private int seekStep = 10000;
@@ -748,6 +747,7 @@ public class PlayerActivity extends AppCompatActivity {
                 }
             }
             int retryCount = 0;
+            boolean errorDialogShown = false;
             private boolean swDecoderTried = false;
             @Override public void onPlayerError(PlaybackException e) {
                 // 打印完整错误链
@@ -797,6 +797,17 @@ public class PlayerActivity extends AppCompatActivity {
                             player.setPlayWhenReady(true);
                         }
                     }, 2000 * retryCount);
+                } else if (!errorDialogShown) {
+                    // 重试耗尽：给用户可见反馈，不再静默黑屏
+                    errorDialogShown = true;
+                    showPlayErrorDialog(e, () -> {
+                        retryCount = 0;
+                        errorDialogShown = false;
+                        if (player != null) {
+                            player.prepare();
+                            player.setPlayWhenReady(true);
+                        }
+                    });
                 }
             }
             @Override public void onCues(java.util.List<com.google.android.exoplayer2.text.Cue> cues) {
@@ -977,6 +988,7 @@ public class PlayerActivity extends AppCompatActivity {
                 }
             }
             int retryCount = 0;
+            boolean errorDialogShown = false;
             private boolean swDecoderTried = false;
             @Override public void onCues(java.util.List<com.google.android.exoplayer2.text.Cue> cues) {
                 if (subtitleMerge != null) subtitleMerge.onNewCues(cues);
@@ -989,6 +1001,17 @@ public class PlayerActivity extends AppCompatActivity {
                     tc = tc.getCause();
                 }
                 Log.e(TAG, sb2.toString());
+                // 软解也失败：同样需要用户可见反馈
+                if (!errorDialogShown) {
+                    errorDialogShown = true;
+                    showPlayErrorDialog(e, () -> {
+                        errorDialogShown = false;
+                        if (player != null) {
+                            player.prepare();
+                            player.setPlayWhenReady(true);
+                        }
+                    });
+                }
             }
         });
         // 重放（直播和普通视频都用 savedPlaybackUrl）
@@ -1895,13 +1918,10 @@ public class PlayerActivity extends AppCompatActivity {
         } else {
             switch (k) {
                 case KeyEvent.KEYCODE_BACK:
-                    if (backPressedTime + 2000 > System.currentTimeMillis()) {
-                        restoreOrientation();
-                        finish();
-                    } else {
-                        backPressedTime = System.currentTimeMillis();
-                        Toast.makeText(this, "再按一次退出播放", Toast.LENGTH_SHORT).show();
-                    }
+                    // 控制栏隐藏时单击 BACK 直接退出：电视遥控器上 BACK 即"返回"，
+                    // 旧的双击确认窗口会被慢速按键不断重置，用户感知为退不出去
+                    restoreOrientation();
+                    finish();
                     return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 case KeyEvent.KEYCODE_DPAD_UP:
@@ -1939,6 +1959,38 @@ public class PlayerActivity extends AppCompatActivity {
             }
             return super.onKeyDown(k, e);
         }
+    }
+
+    /** 播放失败的用户可见反馈：弹窗提供重试/退出，不再静默黑屏 */
+    private void showPlayErrorDialog(PlaybackException e, Runnable onRetry) {
+        handler.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            String reason = shortErrorReason(e);
+            androidx.appcompat.app.AlertDialog.Builder b =
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("播放失败")
+                            .setMessage(reason)
+                            .setNegativeButton("退出播放", (d, w) -> finish());
+            if (onRetry != null) b.setPositiveButton("重试", (d, w) -> onRetry.run());
+            b.setCancelable(false);
+            b.show();
+        });
+    }
+
+    /** 把播放异常压缩成一句用户能懂、能行动的话 */
+    private String shortErrorReason(PlaybackException e) {
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        if (m.contains("NO_EXCEEDS_CAPABILITIES") || m.toLowerCase().contains("exceeds capabilities")) {
+            return "当前设备不支持该视频的解码格式（例如 4K HEVC Main10）。可尝试更换片源，或在设置中切换解码模式。";
+        }
+        int code = OkHttpExoDataSource.lastResponseCode;
+        if (code == 401 || code == 403) {
+            return "登录态已失效（HTTP " + code + "），请重新登录。";
+        }
+        if (code >= 400) {
+            return "服务器响应异常（HTTP " + code + "），请检查 NAS 服务或网络后重试。";
+        }
+        return "播放出错：" + (m.isEmpty() ? e.getClass().getSimpleName() : m);
     }
 
     private void hideSystemUi() {
