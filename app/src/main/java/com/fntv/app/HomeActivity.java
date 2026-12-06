@@ -482,7 +482,7 @@ public class HomeActivity extends AppCompatActivity {
         // 首页顶部 FeaturedCarousel（占位，稍后由 loadContinueWatching 填充）
         FrameLayout carouselBox = new FrameLayout(this);
         // 高度按屏高比例（35%），替代固定 dp：电视/模拟器密度不同也能铺满首屏
-        int carouselH = (int) (getResources().getDisplayMetrics().heightPixels * 0.35f);
+        int carouselH = (int) (getResources().getDisplayMetrics().heightPixels * 0.45f);
         carouselBox.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, carouselH));
         carouselBox.setTag("featured_carousel");
