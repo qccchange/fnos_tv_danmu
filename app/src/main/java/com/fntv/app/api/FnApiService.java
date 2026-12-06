@@ -87,6 +87,21 @@ public interface FnApiService {
     @HTTP(method = "DELETE", path = "api/v1/item/favorite", hasBody = true)
     Call<ApiResponse<Object>> setUnfavorite(@Body Object req);
 
+    // 移除/删除条目：body {guid, delete_file: 0|1, media_guids: [...]}；delete_file=1 连源文件删除
+    @HTTP(method = "DELETE", path = "api/v1/item/{guid}", hasBody = true)
+    Call<ApiResponse<Object>> deleteItem(@Path("guid") String guid, @Body Object req);
+
+    // 媒体库重扫
+    @POST("api/v1/mdb/scan/{guid}")
+    Call<ApiResponse<Object>> scanLibrary(@Path("guid") String guid);
+
+    // 元数据编辑：读当前值（含 locked 标记）/ 保存
+    @POST("api/v1/item/getEditDetail")
+    Call<ApiResponse<com.google.gson.JsonObject>> getEditDetail(@Body Object req);
+
+    @POST("api/v1/item/saveEditDetail")
+    Call<ApiResponse<Object>> saveEditDetail(@Body Object req);
+
     @POST("api/v1/play/record")
     Call<ApiResponse<Object>> recordPlayStatus(@Body Object req);
 

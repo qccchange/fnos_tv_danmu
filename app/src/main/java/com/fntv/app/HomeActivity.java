@@ -1089,39 +1089,308 @@ public class HomeActivity extends AppCompatActivity {
 
         card.setTag(item);
         card.setOnClickListener(v -> onItemClick((PlayListItem) card.getTag()));
-        // 长按 OK（≥600ms）或 MENU 键弹操作菜单；消费 UP 事件防止误触进详情
+        attachLongPressMenu(card, () -> showItemActionMenu((PlayListItem) card.getTag()));
+        return card;
+    }
+
+    /** 长按 OK（≥600ms，只记首次 DOWN 防 auto-repeat 刷新）或 MENU 键触发；消费 UP 防误触点击 */
+    private void attachLongPressMenu(View card, final Runnable action) {
         final long[] downAt = {0};
         card.setOnKeyListener((v, keyCode, event) -> {
-            if (keyCode == android.view.KeyEvent.KEYCODE_MENU
-                    && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                showItemActionMenu((PlayListItem) card.getTag());
+            if (keyCode == KeyEvent.KEYCODE_MENU
+                    && event.getAction() == KeyEvent.ACTION_DOWN) {
+                action.run();
                 return true;
             }
-            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                    || keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
-                if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
-                        && event.getRepeatCount() == 0) {   // 只记首次 DOWN，auto-repeat 会刷新 eventTime
+            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                     downAt[0] = event.getEventTime();
-                } else if (event.getAction() == android.view.KeyEvent.ACTION_UP
+                } else if (event.getAction() == KeyEvent.ACTION_UP
                         && event.getEventTime() - downAt[0] >= 600) {
-                    showItemActionMenu((PlayListItem) card.getTag());
+                    action.run();
                     return true;
                 }
             }
             return false;
         });
-        return card;
     }
 
-    /** 条目操作菜单（长按触发）：已看/收藏双向，均非破坏可逆；契约实测 {"item_guid": guid} */
+    /** 条目操作菜单（长按触发）：非破坏项直发；移除/删除/编辑走确认弹窗；契约逐条实测 */
     private void showItemActionMenu(PlayListItem item) {
         if (item == null || item.guid == null) return;
         final boolean w = item.watched == 1, f = item.isFavorite == 1;
-        String[] names = new String[]{ w ? "标记未看" : "标记已看", f ? "取消收藏" : "收藏" };
+        final List<String> names = new ArrayList<>();
+        final List<Runnable> actions = new ArrayList<>();
+        names.add(w ? "标记未看" : "标记已看");
+        actions.add(() -> itemAction(w, f, 0, item));
+        names.add(f ? "取消收藏" : "收藏");
+        actions.add(() -> itemAction(w, f, 1, item));
+        if (item.isFolder()) {
+            names.add(w ? "全部标记未看" : "全部标记已看");
+            actions.add(() -> bulkWatch(item, !w));
+        }
+        names.add("从媒体库移除…");
+        actions.add(() -> showRemoveDialog(item));
+        names.add("文件信息");
+        actions.add(() -> showFileInfoDialog(item));
+        names.add("编辑元数据…");
+        actions.add(() -> showEditDialog(item));
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(item.getDisplayTitle())
-                .setItems(names, (d, which) -> itemAction(w, f, which, item))
+                .setItems(names.toArray(new String[0]), (d, which) -> actions.get(which).run())
                 .show();
+    }
+
+    /** 库卡长按菜单：重扫此库（加盘后立即可见） */
+    private void showLibActionMenu(final MediaDbItem lib) {
+        if (lib == null || lib.guid == null) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(lib.title)
+                .setItems(new String[]{"重新扫描此库"}, (d, w) ->
+                        apiManager.getApi().scanLibrary(lib.guid).enqueue(new Callback<ApiResponse<Object>>() {
+                    @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
+                        boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0;
+                        Toast.makeText(HomeActivity.this, ok ? "扫描任务已启动" : "扫描失败", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
+                        Toast.makeText(HomeActivity.this, "扫描失败", Toast.LENGTH_SHORT).show();
+                    }
+                })).show();
+    }
+
+    /** 批量标记：文件夹→parent_guid 直接子项中可播放者；剧集→episode/list；逐个发 watched 端点 */
+    private void bulkWatch(final PlayListItem item, final boolean mark) {
+        fetchBulkTargets(item, rows -> {
+            final List<String> guids = new ArrayList<>();
+            for (PlayListItem x : rows) if (x.guid != null) guids.add(x.guid);
+            if (guids.isEmpty()) {
+                Toast.makeText(this, "未找到可播放子项", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final int[] done = {0};
+            for (final String g : guids) {
+                Object body = java.util.Collections.singletonMap("item_guid", g);
+                Call<ApiResponse<Object>> call = mark ? apiManager.getApi().setWatched(body) : apiManager.getApi().setUnwatched(body);
+                call.enqueue(new Callback<ApiResponse<Object>>() {
+                    @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
+                        if (++done[0] == guids.size()) {
+                            Toast.makeText(HomeActivity.this, (mark ? "已标记已看 " : "已标记未看 ") + guids.size() + " 项", Toast.LENGTH_SHORT).show();
+                            reFetchAfterMutation();
+                        }
+                    }
+                    @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
+                        if (++done[0] == guids.size()) Toast.makeText(HomeActivity.this, "部分条目失败", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private interface ListReady { void on(List<PlayListItem> rows); }
+
+    private void fetchBulkTargets(PlayListItem item, final ListReady ready) {
+        if ("TV".equals(item.type)) {
+            apiManager.getApi().getEpisodeList(item.guid).enqueue(new Callback<ApiResponse<List<PlayListItem>>>() {
+                @Override public void onResponse(Call<ApiResponse<List<PlayListItem>>> call, Response<ApiResponse<List<PlayListItem>>> response) {
+                    ready.on(response.isSuccessful() && response.body() != null && response.body().data != null
+                            ? response.body().data : new ArrayList<PlayListItem>());
+                }
+                @Override public void onFailure(Call<ApiResponse<List<PlayListItem>>> call, Throwable t) {
+                    ready.on(new ArrayList<PlayListItem>());
+                }
+            });
+        } else {
+            Map<String, Object> req = new HashMap<>();
+            req.put("parent_guid", item.guid);
+            req.put("page_size", 10000);
+            apiManager.getApi().getItemListRaw(req).enqueue(new Callback<ApiResponse<ItemListResponse>>() {
+                @Override public void onResponse(Call<ApiResponse<ItemListResponse>> call, Response<ApiResponse<ItemListResponse>> response) {
+                    List<PlayListItem> playable = new ArrayList<>();
+                    if (response.isSuccessful() && response.body() != null && response.body().code == 0
+                            && response.body().data != null && response.body().data.list != null) {
+                        for (PlayListItem x : response.body().data.list) if (x.isPlayable()) playable.add(x);
+                    }
+                    ready.on(playable);
+                }
+                @Override public void onFailure(Call<ApiResponse<ItemListResponse>> call, Throwable t) {
+                    ready.on(new ArrayList<PlayListItem>());
+                }
+            });
+        }
+    }
+
+    /** 移除确认：默认文件保留（重扫可恢复）；升级选项"同时删除文件"再二次确认。
+     *  注意：appcompat 下 setMessage+setItems 同用时选项列表不渲染，说明文字改走 setView */
+    private void showRemoveDialog(final PlayListItem item) {
+        String pathLine = item.path != null && !item.path.isEmpty() ? "\n文件: " + item.path : "";
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("从媒体库移除")
+                .setView(msgView("将「" + item.getDisplayTitle() + "」的媒体库记录移除。" + pathLine
+                        + "\n\n默认文件保留在磁盘，重新扫描库可恢复。"))
+                .setItems(new String[]{"确认移除（文件保留）", "同时删除文件（不可恢复）", "取消"}, (d, which) -> {
+                    if (which == 0) deleteItemApi(item, false);
+                    else if (which == 1) confirmHardDelete(item);
+                })
+                .show();
+    }
+
+    private void confirmHardDelete(final PlayListItem item) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("删除文件")
+                .setView(msgView("将永久删除：\n" + (item.path != null && !item.path.isEmpty() ? item.path : item.getDisplayTitle())
+                        + "\n\n此操作不可恢复。"))
+                .setItems(new String[]{"确认删除", "取消"}, (d, w) -> {
+                    if (w == 0) deleteItemApi(item, true);
+                })
+                .show();
+    }
+
+    /** 弹窗说明文字（自定义 view，与 setItems 同用时可渲染） */
+    private TextView msgView(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(c(R.color.text_secondary));
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
+        tv.setPadding(dp(24), dp(12), dp(24), 0);
+        return tv;
+    }
+
+    private void deleteItemApi(final PlayListItem item, final boolean deleteFile) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("guid", item.guid);
+        body.put("delete_file", deleteFile ? 1 : 0);
+        body.put("media_guids", item.mediaGuid != null ? Arrays.asList(item.mediaGuid) : new ArrayList<String>());
+        apiManager.getApi().deleteItem(item.guid, body).enqueue(new Callback<ApiResponse<Object>>() {
+            @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
+                boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0;
+                Toast.makeText(HomeActivity.this, ok ? (deleteFile ? "文件已删除" : "已移除，文件保留") : "操作失败",
+                        Toast.LENGTH_SHORT).show();
+                if (ok) reFetchAfterMutation();
+            }
+            @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
+                Toast.makeText(HomeActivity.this, "操作失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void reFetchAfterMutation() {
+        if (currentBrowseGuid != null) reFetchLibraryItems();
+        else if (currentTab == 0) loadOverview();
+        else if (currentTab == 1) loadMediaLibraries();
+    }
+
+    /** 文件信息弹窗：零 API 风险，字段来自 item/list 原始 JSON（path/时长等） */
+    private void showFileInfoDialog(PlayListItem item) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("类型: ").append(typeLabel(item.type)).append('\n');
+        sb.append("状态: ").append(item.watched == 1 ? "已看" : "未看")
+                .append(" · ").append(item.isFavorite == 1 ? "已收藏" : "未收藏").append('\n');
+        if (item.duration > 0) sb.append("时长: ").append(clock(item.duration)).append('\n');
+        if (item.voteAverage != null && !item.voteAverage.isEmpty() && !"0".equals(item.voteAverage)) {
+            try {
+                sb.append("评分: ").append(String.format("%.1f", Float.parseFloat(item.voteAverage))).append('\n');
+            } catch (NumberFormatException ignored) {
+                sb.append("评分: ").append(item.voteAverage).append('\n');
+            }
+        }
+        if (item.path != null && !item.path.isEmpty()) sb.append("文件: ").append(item.path);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(item.getDisplayTitle())
+                .setMessage(sb.toString())
+                .setPositiveButton("关闭", null)
+                .show();
+    }
+
+    private String typeLabel(String t) {
+        if ("TV".equals(t)) return "剧集";
+        if ("Movie".equals(t)) return "电影";
+        if ("Directory".equals(t) || "Folder".equals(t)) return "文件夹";
+        if ("Video".equals(t)) return "视频";
+        if ("Episode".equals(t)) return "单集";
+        return t != null ? t : "未知";
+    }
+
+    private String clock(long sec) {
+        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%d:%02d", m, s);
+    }
+
+    /** 编辑元数据：getEditDetail 取当前值+locked 标记 → 表单 → saveEditDetail */
+    private void showEditDialog(final PlayListItem item) {
+        apiManager.getApi().getEditDetail(java.util.Collections.singletonMap("item_guid", item.guid))
+                .enqueue(new Callback<ApiResponse<com.google.gson.JsonObject>>() {
+            @Override public void onResponse(Call<ApiResponse<com.google.gson.JsonObject>> call, Response<ApiResponse<com.google.gson.JsonObject>> response) {
+                if (!response.isSuccessful() || response.body() == null || response.body().code != 0 || response.body().data == null) {
+                    Toast.makeText(HomeActivity.this, "读取元数据失败", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                buildEditForm(item, response.body().data);
+            }
+            @Override public void onFailure(Call<ApiResponse<com.google.gson.JsonObject>> call, Throwable t) {
+                Toast.makeText(HomeActivity.this, "读取元数据失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void buildEditForm(final PlayListItem item, com.google.gson.JsonObject d) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(12), dp(20), 0);
+        final EditText etTitle = editRow(form, "标题", strOf(d, "title"), boolOf(d, "title_locked"));
+        final EditText etOverview = editRow(form, "简介", strOf(d, "overview"), boolOf(d, "overview_locked"));
+        etOverview.setMinLines(3);
+        final EditText etRating = editRow(form, "评分", strOf(d, "rating"), boolOf(d, "rating_locked"));
+        etRating.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("编辑元数据")
+                .setView(form)
+                .setPositiveButton("保存", (dlg, w) -> {
+                    Map<String, Object> body = new HashMap<>();
+                    body.put("item_guid", item.guid);
+                    body.put("title", etTitle.getText().toString());
+                    body.put("overview", etOverview.getText().toString());
+                    try { body.put("rating", Double.parseDouble(etRating.getText().toString())); } catch (Exception ignored) {}
+                    apiManager.getApi().saveEditDetail(body).enqueue(new Callback<ApiResponse<Object>>() {
+                        @Override public void onResponse(Call<ApiResponse<Object>> call, Response<ApiResponse<Object>> response) {
+                            boolean ok = response.isSuccessful() && response.body() != null && response.body().code == 0;
+                            Toast.makeText(HomeActivity.this, ok ? "已保存" : "保存失败", Toast.LENGTH_SHORT).show();
+                        }
+                        @Override public void onFailure(Call<ApiResponse<Object>> call, Throwable t) {
+                            Toast.makeText(HomeActivity.this, "保存失败", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private EditText editRow(LinearLayout parent, String label, String value, boolean locked) {
+        TextView tv = new TextView(this);
+        tv.setText(label + (locked ? "（已锁定）" : ""));
+        tv.setTextColor(c(R.color.text_hint));
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
+        parent.addView(tv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        EditText et = new EditText(this);
+        et.setText(value);
+        et.setEnabled(!locked);
+        et.setAlpha(locked ? 0.5f : 1f);
+        parent.addView(et, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return et;
+    }
+
+    private boolean boolOf(com.google.gson.JsonObject d, String key) {
+        try {
+            return d.has(key) && !d.get(key).isJsonNull() && d.get(key).getAsBoolean();
+        } catch (Exception e) { return false; }
+    }
+
+    private String strOf(com.google.gson.JsonObject d, String key) {
+        try {
+            if (d.has(key) && !d.get(key).isJsonNull()) return d.get(key).getAsString();
+        } catch (Exception ignored) {}
+        return "";
     }
 
     private void itemAction(boolean wasWatched, boolean wasFav, int which, PlayListItem item) {
@@ -3124,6 +3393,7 @@ public class HomeActivity extends AppCompatActivity {
             MediaDbItem m = (MediaDbItem) card.getTag();
             navigateBrowse(m.guid, m.title, true);
         });
+        attachLongPressMenu(card, () -> showLibActionMenu(lib));
         return card;
     }
 

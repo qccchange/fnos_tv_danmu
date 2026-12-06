@@ -79,6 +79,12 @@ public class PlayListItem {
     @SerializedName("imdb_id")
     public String imdbId;
 
+    @SerializedName("path")
+    public String path;          // 源文件路径（/vol...），文件信息/删除确认展示用
+
+    @SerializedName("file_name")
+    public String fileName;
+
     @SerializedName("trim_id")
     public String trimId;
 
