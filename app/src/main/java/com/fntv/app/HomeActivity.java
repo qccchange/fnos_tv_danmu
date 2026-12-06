@@ -590,7 +590,7 @@ public class HomeActivity extends AppCompatActivity {
         header.setText(libTitle);
         header.setTextColor(c(R.color.text_primary));
         header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setTypeface(medium());
         headerRow.addView(header);
 
         Button viewAll = new Button(this);
@@ -652,7 +652,7 @@ public class HomeActivity extends AppCompatActivity {
         h.setText("继续观看");
         h.setTextColor(c(R.color.text_accent));
         h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTypeface(medium());
         cont.addView(h);
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -2292,7 +2292,7 @@ public class HomeActivity extends AppCompatActivity {
         h.setText("文件列表");
         h.setTextColor(c(R.color.text_primary));
         h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTypeface(medium());
         content.addView(h);
 
         final String[] colLabels = { "名称", "时长" };
@@ -2524,7 +2524,7 @@ public class HomeActivity extends AppCompatActivity {
         h.setTag("episodes_section");
         h.setTextColor(c(R.color.text_primary));
         h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTypeface(medium());
         content.addView(h);
 
         // 季 pill 占位容器：异步回调只填占位，避免追加到 content 末尾（选集跑到页底）
@@ -2598,7 +2598,7 @@ public class HomeActivity extends AppCompatActivity {
         h.setText("第 " + seasonNumber + " 季");
         h.setTextColor(c(R.color.text_primary));
         h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTypeface(medium());
         moviesContainer.addView(h);
         moviesContainer.addView(makeSpacer(8));
 
@@ -2630,7 +2630,7 @@ public class HomeActivity extends AppCompatActivity {
         h.setGravity(Gravity.CENTER);
         h.setText("第 " + sn + " 季");
         h.setTextColor(c(R.color.text_primary)); h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTypeface(medium());
         moviesContainer.addView(h);
         moviesContainer.addView(makeSpacer(8));
 
@@ -3055,6 +3055,12 @@ public class HomeActivity extends AppCompatActivity {
 
     private float dimen(int res) {
         return getResources().getDimension(res) * fontScale;
+    }
+
+    /** 节标题字重：medium 较 bold 精致、不与内容抢视觉权重（10 英尺距离靠字号不靠字重） */
+    private Typeface medium() {
+        Typeface t = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        return t != null ? t : Typeface.DEFAULT;
     }
 
     /** dp -> px */
@@ -3700,7 +3706,7 @@ public class HomeActivity extends AppCompatActivity {
         header.setText("直播频道");
         header.setTextColor(c(R.color.text_primary));
         header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_title_large));
-        header.setTypeface(Typeface.DEFAULT_BOLD);
+        header.setTypeface(medium());
         headerRow.addView(header);
 
         Button viewAll = new Button(this);
