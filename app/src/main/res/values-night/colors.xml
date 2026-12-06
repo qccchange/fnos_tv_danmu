@@ -3,7 +3,6 @@
     <!-- 深色主题（默认）：电视夜间观看更安全 -->
     <color name="colorPrimary">#FF3370FF</color>
     <color name="colorPrimaryDark">#FF2856C4</color>
-    <color name="colorPrimaryLight">#FF546E7A</color>
     <color name="colorAccent">#FF81C784</color>
 
     <!-- 背景与表面 -->
@@ -18,6 +17,13 @@
     <color name="bg_chip_focus">#44FFFFFF</color>
     <!-- scrim 终点：深色收进页面底色，hero 下缘无缝 -->
     <color name="scrim_end">@color/bg_dark</color>
+    <!-- 占位底：深色主题保持 #333（浅色主题的浅灰值在 values/） -->
+    <color name="bg_placeholder">#FF333333</color>
+    <!-- 强调文字：夜绿对深底高对比（浅色主题的深绿值在 values/） -->
+    <color name="text_accent">#FF81C784</color>
+    <!-- 状态语义色：夜档亮绿/亮橙对深底高对比（浅档在 values/） -->
+    <color name="status_ok">#FF81C784</color>
+    <color name="status_warn">#FFFFB74D</color>
 
     <!-- 文字 -->
     <color name="text_primary">#FFEEEEEE</color>

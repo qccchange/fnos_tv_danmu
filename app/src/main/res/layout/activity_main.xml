@@ -40,7 +40,7 @@
                 android:gravity="center"
                 android:text="FN"
                 android:textColor="@color/text_white"
-                android:textSize="22sp"
+                android:textSize="@dimen/tv_text_title_large"
                 android:textStyle="bold" />
 
             <!-- 应用名称（无"飞牛影视"文字，仅用简洁图标） -->
@@ -50,7 +50,7 @@
                 android:layout_marginBottom="24dp"
                 android:text="FN TV"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:textSize="@dimen/tv_text_caption" />
 
             <!-- 服务器地址 -->
             <TextView
@@ -59,7 +59,7 @@
                 android:layout_marginBottom="4dp"
                 android:text="服务器地址"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/tv_text_caption" />
 
             <EditText
                 android:id="@+id/etHost"
@@ -78,7 +78,7 @@
                 android:paddingRight="12dp"
                 android:textColor="@color/text_primary"
                 android:textColorHighlight="?attr/colorAccent"
-                android:textSize="15sp" />
+                android:textSize="@dimen/tv_text_body" />
 
             <!-- 用户名 -->
             <TextView
@@ -87,7 +87,7 @@
                 android:layout_marginBottom="4dp"
                 android:text="用户名"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/tv_text_caption" />
 
             <EditText
                 android:id="@+id/etUser"
@@ -106,7 +106,7 @@
                 android:paddingRight="12dp"
                 android:textColor="@color/text_primary"
                 android:textColorHighlight="?attr/colorAccent"
-                android:textSize="15sp" />
+                android:textSize="@dimen/tv_text_body" />
 
             <!-- 密码 -->
             <TextView
@@ -115,7 +115,7 @@
                 android:layout_marginBottom="4dp"
                 android:text="密码"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="@dimen/tv_text_caption" />
 
             <EditText
                 android:id="@+id/etPass"
@@ -134,7 +134,7 @@
                 android:paddingRight="12dp"
                 android:textColor="@color/text_primary"
                 android:textColorHighlight="?attr/colorAccent"
-                android:textSize="15sp" />
+                android:textSize="@dimen/tv_text_body" />
 
             <!-- 记住密码 -->
             <RelativeLayout
@@ -157,7 +157,7 @@
                     android:focusable="false"
                     android:text="记住密码"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
+                    android:textSize="@dimen/tv_text_caption" />
 
             </RelativeLayout>
 
@@ -180,7 +180,7 @@
                 android:text="登 录"
                 android:textAllCaps="false"
                 android:textColor="@color/text_white"
-                android:textSize="16sp"
+                android:textSize="@dimen/tv_text_body"
                 android:textStyle="bold" />
 
         </LinearLayout>

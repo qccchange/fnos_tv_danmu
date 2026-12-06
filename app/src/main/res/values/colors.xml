@@ -3,7 +3,6 @@
     <!-- 浅色主题（可选）：默认深色定义在 values-night/colors.xml -->
     <color name="colorPrimary">#FF3370FF</color>
     <color name="colorPrimaryDark">#FF2856C4</color>
-    <color name="colorPrimaryLight">#FF81C784</color>
     <color name="colorAccent">#FF3370FF</color>
 
     <!-- 背景与表面 -->
@@ -35,9 +34,15 @@
     <color name="bg_scrim">#AA000000</color>
     <color name="transparent">#00000000</color>
     <!-- v1.9 视觉宪法新增 token -->
-    <color name="bg_placeholder">#FF333333</color>
+    <!-- 占位底：浅色主题收浅灰（深灰块在白卡上过重的视觉噪声），深色在 values-night 保持 #333 -->
+    <color name="bg_placeholder">#FFE4E9EF</color>
     <color name="bg_placeholder_dark">#FF222222</color>
     <color name="text_on_bright">#FF121418</color>
+    <!-- 行标签/当前项等强调文字：跟随主题保对比度（夜 #81C784 对 #121418 ≈9.2:1；浅 #2E7D32 对 #F5F7FA ≈4.8:1） -->
+    <color name="text_accent">#FF2E7D32</color>
+    <!-- 状态语义色：ok/warn 不随种子色变，浅色主题取深档保对比度 -->
+    <color name="status_ok">#FF2E7D32</color>
+    <color name="status_warn">#FFB26A00</color>
     <color name="accent_gold">#FFFFD479</color>
     <color name="progress_track">#33000000</color>
     <color name="text_shadow">#99000000</color>

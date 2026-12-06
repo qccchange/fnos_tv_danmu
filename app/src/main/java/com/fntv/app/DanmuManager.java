@@ -33,6 +33,11 @@ import java.util.regex.Pattern;
  */
 public class DanmuManager {
 
+    /** 主题色值（对话框内容文字跟主题走，避免浅色主题白字白底） */
+    private static int c(android.content.Context ctx, int res) {
+        return androidx.core.content.ContextCompat.getColor(ctx, res);
+    }
+
     public interface DataProvider {
         Player getPlayer();
         long getItemDuration();
@@ -316,14 +321,14 @@ public class DanmuManager {
         tabBasic.setOnClickListener(v -> {
             basicPage.setVisibility(View.VISIBLE);
             advancedPage.setVisibility(View.GONE);
-            tabBasic.setTextColor(0xFFFFFFFF);
-            tabAdvanced.setTextColor(0xFFB0B0B0);
+            tabBasic.setTextColor(c(activity, R.color.text_primary));
+            tabAdvanced.setTextColor(c(activity, R.color.text_secondary));
         });
         tabAdvanced.setOnClickListener(v -> {
             basicPage.setVisibility(View.GONE);
             advancedPage.setVisibility(View.VISIBLE);
-            tabBasic.setTextColor(0xFFB0B0B0);
-            tabAdvanced.setTextColor(0xFFFFFFFF);
+            tabBasic.setTextColor(c(activity, R.color.text_secondary));
+            tabAdvanced.setTextColor(c(activity, R.color.text_primary));
         });
 
         final Switch sw = dialog.findViewById(R.id.dm_sw);
@@ -564,11 +569,11 @@ public class DanmuManager {
             results.removeAllViews();
             sBtn.setEnabled(false);
             sBtn.setText("搜索中...");
-            sBtn.setTextColor(0xFF808080);
+            sBtn.setTextColor(c(activity, R.color.text_hint));
             Log.d(TAG, "搜索: " + kw);
             TextView ld = new TextView(activity);
             ld.setText("正在搜索  " + kw + "...");
-            ld.setTextColor(0xFF808080);
+            ld.setTextColor(c(activity, R.color.text_hint));
             ld.setPadding(0, 12, 0, 10);
             ld.setTextSize(14);
             results.addView(ld);
@@ -600,10 +605,10 @@ public class DanmuManager {
                         if (finalArr.length() == 0) {
                             sBtn.setEnabled(true);
                             sBtn.setText("搜索");
-                            sBtn.setTextColor(0xFFFFFFFF);
+                            sBtn.setTextColor(c(activity, R.color.text_primary));
                             TextView e = new TextView(activity);
                             e.setText("未找到匹配结果");
-                            e.setTextColor(0xFF808080);
+                            e.setTextColor(c(activity, R.color.text_hint));
                             e.setPadding(0, 20, 0, 10);
                             results.addView(e);
                             return;
@@ -621,7 +626,7 @@ public class DanmuManager {
                             Button b = new Button(activity);
                             b.setBackgroundResource(R.drawable.bg_search_item);
                             b.setText(labelStr);
-                            b.setTextColor(0xFFEEEEEE);
+                            b.setTextColor(c(activity, R.color.text_primary));
                             b.setPadding(16, 14, 16, 14);
                             b.setAllCaps(false);
                             b.setTextSize(14);
@@ -644,7 +649,7 @@ public class DanmuManager {
                         sBtn.setText("搜索");
                         TextView er = new TextView(activity);
                         er.setText("搜索失败: " + e.getMessage());
-                        er.setTextColor(0xFFFF6B6B);
+                        er.setTextColor(c(activity, R.color.danger_soft));
                         er.setPadding(0, 20, 0, 10);
                         results.addView(er);
                     });
@@ -876,7 +881,7 @@ public class DanmuManager {
                         Button b = new Button(activity);
                         b.setBackgroundResource(R.drawable.bg_search_item);
                         b.setText(epLabels[ei]);
-                        b.setTextColor(0xFFEEEEEE);
+                        b.setTextColor(c(activity, R.color.text_primary));
                         b.setPadding(16, 14, 16, 14);
                         b.setAllCaps(false);
                         b.setTextSize(14);

@@ -1248,7 +1248,7 @@ public class PlayerActivity extends AppCompatActivity {
         boolean videoHdr = isHdrVideo();
         if (videoHdr) {
             btnHdrToggle.setText(enabled ? "HDR:开" : "HDR:关");
-            btnHdrToggle.setTextColor(enabled ? c(R.color.colorPrimaryLight) : c(R.color.danger_soft));
+            btnHdrToggle.setTextColor(enabled ? c(R.color.text_accent) : c(R.color.danger_soft));
         } else {
             btnHdrToggle.setText("HDR");
             btnHdrToggle.setTextColor(c(R.color.neutral_gray));

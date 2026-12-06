@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:text="弹幕列表"
         android:textColor="#FFF"
-        android:textSize="16sp"
+        android:textSize="@dimen/tv_text_body"
         android:textStyle="bold"
         android:paddingBottom="12dp" />
 

@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(Color.TRANSPARENT);
+            // 系统导航栏：双主题保持深色（TV 导航栏极少可见；浅色导航栏需另配深色系统图标，收益不抵成本）
             getWindow().setNavigationBarColor(0xFF1A1A1A);
         }
 
@@ -215,8 +216,8 @@ public class MainActivity extends AppCompatActivity {
         btn.setLayoutParams(new LinearLayout.LayoutParams(0, (int)(27 * density), 1));
         btn.setBackgroundResource(R.drawable.bg_input);
         btn.setText(text);
-        btn.setTextColor(0xFFEEEEEE);
-        btn.setTextSize(13);
+        btn.setTextColor(c(R.color.text_primary));
+        btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_caption));
         btn.setFocusable(true);
         btn.setPadding(8, 0, 8, 0);
         return btn;
@@ -254,8 +255,8 @@ public class MainActivity extends AppCompatActivity {
         etHost.setHint(hostHint);
         etHost.setInputType(hostInputType);
         etHost.setPadding((int)(12 * density), 0, (int)(12 * density), 0);
-        etHost.setTextColor(0xFFEEEEEE);
-        etHost.setTextSize(15);
+        etHost.setTextColor(c(R.color.text_primary));
+        etHost.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_body));
         int hostId = View.generateViewId();
         etHost.setId(hostId);
         card.addView(etHost);
@@ -271,8 +272,8 @@ public class MainActivity extends AppCompatActivity {
         etUser.setHint("输入用户名");
         etUser.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         etUser.setPadding((int)(12 * density), 0, (int)(12 * density), 0);
-        etUser.setTextColor(0xFFEEEEEE);
-        etUser.setTextSize(15);
+        etUser.setTextColor(c(R.color.text_primary));
+        etUser.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_body));
         int userId = View.generateViewId();
         etUser.setId(userId);
         etUser.setNextFocusUpId(hostId);
@@ -290,8 +291,8 @@ public class MainActivity extends AppCompatActivity {
         etPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         etPass.setPadding((int)(12 * density), 0, (int)(12 * density), 0);
-        etPass.setTextColor(0xFFEEEEEE);
-        etPass.setTextSize(15);
+        etPass.setTextColor(c(R.color.text_primary));
+        etPass.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_body));
         int passId = View.generateViewId();
         etPass.setId(passId);
         etPass.setNextFocusUpId(userId);
@@ -314,12 +315,12 @@ public class MainActivity extends AppCompatActivity {
         cb.setLayoutParams(cbLp);
         cb.setFocusable(false);
         cb.setText("记住密码");
-        cb.setTextColor(0xFFEEEEEE);
-        cb.setTextSize(14);
+        cb.setTextColor(c(R.color.text_primary));
+        cb.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_caption));
         cb.setId(View.generateViewId());
         // 兼容旧版本的勾选图标染蓝（替代 API 22 的 getButtonDrawable + setTint）
         androidx.core.widget.CompoundButtonCompat.setButtonTintList(
-                cb, android.content.res.ColorStateList.valueOf(0xFF3370FF));
+                cb, android.content.res.ColorStateList.valueOf(c(R.color.colorAccent)));
         cbWrap.addView(cb);
         cbWrap.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -351,8 +352,8 @@ public class MainActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         tv.setPadding(0, 0, 0, (int)(4 * density));
         tv.setText(text);
-        tv.setTextColor(0xFFB0B0B0);
-        tv.setTextSize(12);
+        tv.setTextColor(c(R.color.text_secondary));
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dim(R.dimen.tv_text_caption));
         return tv;
     }
 
@@ -394,13 +395,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** 主题色值：登录页文字/控件色跟主题走，禁止硬编码色值 */
+    private int c(int res) {
+        return androidx.core.content.ContextCompat.getColor(this, res);
+    }
+
+    /** 设计令牌尺寸（px），用于 TextView.setTextSize(COMPLEX_UNIT_PX, ...) */
+    private float dim(int res) {
+        return getResources().getDimension(res);
+    }
+
     private void updateModeColor() {
         if (isFnIdMode) {
-            btnHttpMode.setTextColor(0xFF808080);
-            btnFnIdMode.setTextColor(0xFFEEEEEE);
+            btnHttpMode.setTextColor(c(R.color.text_hint));
+            btnFnIdMode.setTextColor(c(R.color.text_primary));
         } else {
-            btnHttpMode.setTextColor(0xFFEEEEEE);
-            btnFnIdMode.setTextColor(0xFF808080);
+            btnHttpMode.setTextColor(c(R.color.text_primary));
+            btnFnIdMode.setTextColor(c(R.color.text_hint));
         }
     }
 

@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:text="亮度调节"
         android:textColor="#FFF"
-        android:textSize="18sp"
+        android:textSize="@dimen/tv_text_title"
         android:textStyle="bold"
         android:paddingBottom="12dp" />
 

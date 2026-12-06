@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:text="搜索弹幕"
         android:textColor="#FFF"
-        android:textSize="18sp"
+        android:textSize="@dimen/tv_text_title"
         android:textStyle="bold"
         android:paddingBottom="12dp" />
 
@@ -31,7 +31,7 @@
             android:hint="番剧名"
             android:textColorHint="#666"
             android:textColor="#EEE"
-            android:textSize="15sp"
+            android:textSize="@dimen/tv_text_body"
             android:paddingLeft="12dp"
             android:paddingRight="12dp" />
 
@@ -43,7 +43,7 @@
             android:background="@drawable/bg_btn_primary"
             android:text="搜索"
             android:textColor="#FFF"
-            android:textSize="14sp"
+            android:textSize="@dimen/tv_text_caption"
             android:paddingLeft="20dp"
             android:paddingRight="20dp"
             android:focusable="true" />
@@ -70,7 +70,7 @@
         android:background="@drawable/bg_chip"
         android:text="取消"
         android:textColor="#999"
-        android:textSize="14sp"
+        android:textSize="@dimen/tv_text_caption"
         android:focusable="true" />
 
 </LinearLayout>

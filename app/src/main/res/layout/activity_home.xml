@@ -129,7 +129,7 @@ DPAD 遥控器友好
                         android:gravity="center"
                         android:text="加载中..."
                         android:textColor="@color/text_hint"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/tv_text_caption"
                         android:visibility="gone" />
 
                     <TextView
@@ -139,7 +139,7 @@ DPAD 遥控器友好
                         android:gravity="center"
                         android:text="请选择媒体库"
                         android:textColor="@color/text_hint"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/tv_text_caption"
                         android:visibility="visible" />
 
                 </LinearLayout>
@@ -169,7 +169,7 @@ DPAD 遥控器友好
                 android:hint="搜索媒体库..."
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_hint"
-                android:textSize="14sp"
+                android:textSize="@dimen/tv_text_caption"
                 android:paddingLeft="16dp"
                 android:paddingRight="14dp"
                 android:singleLine="true"
@@ -197,7 +197,7 @@ DPAD 遥控器友好
                         android:gravity="center"
                         android:text="加载中..."
                         android:textColor="@color/text_hint"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/tv_text_caption"
                         android:visibility="gone" />
 
                     <TextView
@@ -207,7 +207,7 @@ DPAD 遥控器友好
                         android:gravity="center"
                         android:text="暂无媒体库"
                         android:textColor="@color/text_hint"
-                        android:textSize="14sp"
+                        android:textSize="@dimen/tv_text_caption"
                         android:visibility="gone" />
 
                 </LinearLayout>

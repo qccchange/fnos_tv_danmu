@@ -605,7 +605,7 @@ public class HomeActivity extends AppCompatActivity {
         viewAll.setTag("viewAll:" + libGuid);   // 纵向焦点重连按 tag 识别本区标题按钮
         viewAll.setPadding(24, 0, 24, 0);
         viewAll.setOnClickListener(v -> navigateBrowse(libGuid, libTitle, false));
-        bindFocusTextAndBg(viewAll, c(R.color.colorPrimaryLight), c(R.color.text_secondary),
+        bindFocusTextAndBg(viewAll, c(R.color.text_accent), c(R.color.text_secondary),
                 c(R.color.bg_chip_focus), c(R.color.transparent));
         headerRow.setOnClickListener(v -> navigateBrowse(libGuid, libTitle, false));
         headerRow.setFocusable(true);
@@ -650,7 +650,7 @@ public class HomeActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         h.setPadding(6, 8, 6, 4);
         h.setText("继续观看");
-        h.setTextColor(c(R.color.colorPrimaryLight));
+        h.setTextColor(c(R.color.text_accent));
         h.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
         h.setTypeface(Typeface.DEFAULT_BOLD);
         cont.addView(h);
@@ -748,7 +748,7 @@ public class HomeActivity extends AppCompatActivity {
         if (pct > 0) {
             View f = new View(HomeActivity.this);
             f.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, pct));
-            f.setBackgroundColor(c(R.color.colorPrimaryLight));
+            f.setBackgroundColor(c(R.color.colorAccent));
             pBar.addView(f);
         }
         if (pct < 100) {
@@ -2672,7 +2672,7 @@ public class HomeActivity extends AppCompatActivity {
         TextView epNum = new TextView(this);
         epNum.setLayoutParams(new LinearLayout.LayoutParams(130, ViewGroup.LayoutParams.WRAP_CONTENT));
         epNum.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-        epNum.setTextColor(isCurrent ? c(R.color.colorPrimaryLight) : c(R.color.text_secondary));
+        epNum.setTextColor(isCurrent ? c(R.color.text_accent) : c(R.color.text_secondary));
         epNum.setText("EP" + (ep.episodeNumber > 0 ? ep.episodeNumber : "?"));
         infoCol.addView(epNum);
 
@@ -2684,7 +2684,7 @@ public class HomeActivity extends AppCompatActivity {
         TextView epTitle = new TextView(this);
         epTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         epTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_body));
-        epTitle.setTextColor(isCurrent ? c(R.color.colorPrimaryLight) : c(R.color.text_primary));
+        epTitle.setTextColor(isCurrent ? c(R.color.text_accent) : c(R.color.text_primary));
         epTitle.setSingleLine(true);
         epTitle.setEllipsize(TextUtils.TruncateAt.END);
         StringBuilder titleText = new StringBuilder();
@@ -2703,7 +2703,7 @@ public class HomeActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             badge.setGravity(Gravity.CENTER);
             badge.setText("当前");
-            badge.setTextColor(c(R.color.colorPrimaryLight));
+            badge.setTextColor(c(R.color.text_accent));
             badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimen(R.dimen.tv_text_caption));
             badge.setPadding(8, 0, 0, 8);
             card.addView(badge);
@@ -3714,7 +3714,7 @@ public class HomeActivity extends AppCompatActivity {
         viewAll.setTag("viewAll:live");   // 纵向焦点重连按 tag 识别本区标题按钮
         viewAll.setPadding(24, 0, 24, 0);
         viewAll.setOnClickListener(v -> browseLiveChannels());
-        bindFocusTextAndBg(viewAll, c(R.color.colorPrimaryLight), c(R.color.text_secondary),
+        bindFocusTextAndBg(viewAll, c(R.color.text_accent), c(R.color.text_secondary),
                 c(R.color.bg_chip_focus), c(R.color.transparent));
         headerRow.addView(viewAll);
         section.addView(headerRow);
@@ -3759,7 +3759,7 @@ public class HomeActivity extends AppCompatActivity {
         String shortName = item.title != null && !item.title.isEmpty() ? item.title : "?";
         android.content.res.TypedArray catColors = getResources().obtainTypedArray(R.array.category_colors);   // 类别色板 res 单一来源
         int colorIdx = item.guid != null ? Math.abs(item.guid.hashCode() % catColors.length()) : 0;
-        int badgeColor = catColors.getColor(colorIdx, c(R.color.colorPrimaryLight));
+        int badgeColor = catColors.getColor(colorIdx, c(R.color.text_accent));
         catColors.recycle();
         float r = dimen(R.dimen.tv_pill_radius);
         android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();

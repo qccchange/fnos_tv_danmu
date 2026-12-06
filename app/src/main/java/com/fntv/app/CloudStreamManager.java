@@ -395,7 +395,10 @@ public class CloudStreamManager {
         String ql = qualityCount > 0 && qualityIndex < qualityCount && qualityLabels != null
                 ? qualityLabels[qualityIndex] : "";
         btnCloudMode.setText(ql.isEmpty() ? mode : mode + "/" + ql);
-        btnCloudMode.setTextColor(isStrmFile || cloudDirectMode ? 0xFF81C784 : 0xFFFFB74D);
+        // 状态语义色（ok/warn 跟主题保对比度，不随种子色变）
+        btnCloudMode.setTextColor(isStrmFile || cloudDirectMode
+                ? androidx.core.content.ContextCompat.getColor(btnCloudMode.getContext(), R.color.status_ok)
+                : androidx.core.content.ContextCompat.getColor(btnCloudMode.getContext(), R.color.status_warn));
     }
 
     // ========== 音轨/字幕选择 ==========
