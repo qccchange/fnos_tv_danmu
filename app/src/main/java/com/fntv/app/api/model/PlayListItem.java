@@ -15,6 +15,10 @@ public class PlayListItem {
 
     public String poster;
 
+    /** 文件夹/剧集聚合项的多海报：实测 poster 为空时此处仍有图，单图卡位取首张 */
+    @SerializedName("poster_list")
+    public List<String> posterList;
+
     @SerializedName("tv_title")
     public String tvTitle;
 
@@ -109,6 +113,16 @@ public class PlayListItem {
         public Object audioType;
         @SerializedName("color_range_type")
         public Object colorRangeType;
+    }
+
+    /** 海报路径单一来源：poster 优先，为空回退 poster_list 首张（文件夹/剧集聚合项常见） */
+    public String getPosterPath() {
+        if (poster != null && !poster.isEmpty()) return poster;
+        if (posterList != null && !posterList.isEmpty()) {
+            String first = posterList.get(0);
+            if (first != null && !first.isEmpty()) return first;
+        }
+        return null;
     }
 
     /** 判断是否为文件夹/分类（可浏览进入） */

@@ -37,7 +37,7 @@ public class PlayerActivity extends AppCompatActivity {
 
     private PlayerView playerView;
     private SimpleExoPlayer player;
-    private TextView tvBuffering, tvTime, infoText;
+    private TextView tvBuffering, tvTime, tvBufferState, infoText;
     private SeekBar seekBar;
     private Button btnPlayPause, btnRewind, btnForward, btnSpeed, btnRatio, btnInfo, btnCloseInfo, btnEpisodeList, btnNextEp, btnBack, btnDanmu, btnHdrToggle, btnQuality;
     private ImageView btnLock;
@@ -90,6 +90,8 @@ public class PlayerActivity extends AppCompatActivity {
     private int streamBitrate = 0; // bps 来自 stream API
     private Runnable seekCommitR;
     private long pendingSeekMs = -1;
+    private String lastBufferLabel = "";
+    private int lastBufferColor = 0;
     private String savedPlaybackUrl = null; // 当前播放地址（用于硬解失败后切软解重试）
     private String customQualityRes = "";   // 非原画时的分辨率
     private int customQualityBitrate = 0;   // 非原画时的码率
@@ -156,6 +158,7 @@ public class PlayerActivity extends AppCompatActivity {
         tvBuffering = findViewById(R.id.tvBuffering);
         tvTime = findViewById(R.id.tvTime);
         tvTime.setTypeface(Typeface.MONOSPACE);
+        tvBufferState = findViewById(R.id.tvBufferState);
         seekBar = findViewById(R.id.seekBar);
         btnPlayPause = findViewById(R.id.btnPlayPause);
         btnRewind = findViewById(R.id.btnRewind);
@@ -879,15 +882,32 @@ public class PlayerActivity extends AppCompatActivity {
 
                     // 获取直链信息，获取完后开始播放
                     cloudStreamManager.fetchDirectLink(itemGuid, mediaGuid);
+                } else {
+                    // HTTP 非 2xx 或业务码非 0：与网络失败同等对待，不能只留转圈
+                    String msg = r.body() != null ? r.body().msg : null;
+                    Log.e(TAG, "play/info 响应异常: HTTP " + r.code() + " msg=" + msg);
+                    showPlayErrorDialog("获取播放信息失败（HTTP " + r.code()
+                            + (msg != null && !msg.isEmpty() ? "：" + msg : "") + "），请退出播放后重试。",
+                            PlayerActivity.this::loadPlayInfo);
                 }
             }
-            @Override public void onFailure(retrofit2.Call<ApiResponse<PlayInfoResponse>> call, Throwable t) {}
+            @Override
+            public void onFailure(retrofit2.Call<ApiResponse<PlayInfoResponse>> call, Throwable t) {
+                Log.e(TAG, "play/info 网络失败: " + t.getMessage(), t);
+                showFetchErrorDialog("获取播放信息", t);
+            }
         });
     }
 
     /** 开始播放（加载到 ExoPlayer） */
     private void startPlayback() {
-        if (mediaGuid == null) return;
+        if (mediaGuid == null || mediaGuid.isEmpty()) {
+            // stream 取数失败会降级到此（回落 NAS 代理地址），但 mediaGuid 为空时代理地址也拼不出来，
+            // 静默 return 会让用户对着永久转圈，必须给出口
+            Log.e(TAG, "startPlayback 中止：mediaGuid 为空");
+            showFetchErrorDialog("获取播放地址", null);
+            return;
+        }
         OkHttpExoDataSource.resetLoadedBytes();
         CloudStreamManager.PlaybackConfig cfg = cloudStreamManager.getPlaybackConfig(baseUrl, mediaGuid);
         OkHttpExoDataSource.setChunkedMode(cfg.chunkedModeSize);
@@ -1674,9 +1694,12 @@ public class PlayerActivity extends AppCompatActivity {
             tvTime.setText(FormatUtils.fmt(cur) + " / " + FormatUtils.fmt(dur));
             seekBar.setProgress((int) cur);
         }
-        // 显示缓冲进度（灰色条）
+        // 已缓冲区间：更强对比度 + 时间行右侧读数，避免 30s 预载在长视频里被拇指完全遮住
         long buffered = player.getBufferedPosition();
+        if (buffered == C.TIME_UNSET || buffered < cur) buffered = cur;
+        if (dur > 0) buffered = Math.min(buffered, dur);
         seekBar.setSecondaryProgress((int) buffered);
+        updateBufferState(cur, buffered, dur);
         if (danmuManager != null) danmuManager.setPlayTime(cur);
         // 实时监测片尾位置
         if (!outroSkipped && dur > 0) {
@@ -1695,6 +1718,37 @@ public class PlayerActivity extends AppCompatActivity {
         }
         handler.postDelayed(timeR, 200);
     }
+
+    /** 缓冲状态唯一出口：正常显示余量，低余量/缓冲中转为警示色 */
+    private void updateBufferState(long cur, long buffered, long dur) {
+        if (tvBufferState == null) return;
+        String label;
+        int color;
+        long lead = Math.max(0, buffered - cur);
+        if (player.getPlaybackState() == Player.STATE_BUFFERING) {
+            label = "缓冲中…";
+            color = c(R.color.status_warn);
+        } else if (dur <= 0) {
+            label = "";
+            color = c(R.color.text_on_scrim);
+        } else if (lead < 5000) {
+            label = "缓冲不足 " + lead / 1000 + "s";
+            color = c(R.color.status_warn);
+        } else {
+            label = "已缓冲 " + (lead / 5000) * 5 + "s";
+            color = c(R.color.text_on_scrim);
+        }
+        if (!label.equals(lastBufferLabel)) {
+            tvBufferState.setText(label);
+            tvBufferState.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
+            lastBufferLabel = label;
+        }
+        if (color != lastBufferColor) {
+            tvBufferState.setTextColor(color);
+            lastBufferColor = color;
+        }
+    }
+
     private final Runnable timeR = () -> {
         if (player != null) {
             int state = player.getPlaybackState();
@@ -1984,9 +2038,13 @@ public class PlayerActivity extends AppCompatActivity {
 
     /** 播放失败的用户可见反馈：弹窗提供重试/退出，不再静默黑屏 */
     private void showPlayErrorDialog(PlaybackException e, Runnable onRetry) {
+        showPlayErrorDialog(shortErrorReason(e), onRetry);
+    }
+
+    /** 播放失败唯一反馈出口：任何取数/播放阶段的失败都必须落到这里，禁止静默黑屏 */
+    private void showPlayErrorDialog(String reason, Runnable onRetry) {
         handler.post(() -> {
             if (isFinishing() || isDestroyed()) return;
-            String reason = shortErrorReason(e);
             androidx.appcompat.app.AlertDialog.Builder b =
                     new androidx.appcompat.app.AlertDialog.Builder(this)
                             .setTitle("播放失败")
@@ -1996,6 +2054,14 @@ public class PlayerActivity extends AppCompatActivity {
             b.setCancelable(false);
             b.show();
         });
+    }
+
+    /** 取数阶段（play/info、stream）失败的统一文案与重试动作 */
+    private void showFetchErrorDialog(String stage, Throwable t) {
+        String reason = t != null && t.getMessage() != null && !t.getMessage().isEmpty()
+                ? stage + "失败：" + t.getMessage()
+                : stage + "失败，请检查 NAS 服务或网络后重试。";
+        showPlayErrorDialog(reason, this::loadPlayInfo);
     }
 
     /** 把播放异常压缩成一句用户能懂、能行动的话 */

@@ -37,6 +37,8 @@ public class PlayInfoResponse {
         public String poster;
         public String posters;          // 海报路径
         public String backdrops;        // 背景大图路径
+        /** 片名 logo（透明底 webp，实测电影覆盖约 85%、剧集为 0；高宽比悬殊需按比例缩放） */
+        public String logos;
         @SerializedName("still_path")
         public String stillPath;        // 剧照
 

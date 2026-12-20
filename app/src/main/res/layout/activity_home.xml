@@ -271,96 +271,159 @@ DPAD 遥控器友好
                     android:paddingBottom="16dp">
 
                     <!-- 主题：深色默认 / 浅色可选 -->
-                    <RelativeLayout
+                    <LinearLayout
                         android:id="@+id/rlThemeSetting"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/tv_control_h"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/tv_setting_row_two_line_h"
                         android:background="@drawable/bg_setting_card"
                         android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:paddingLeft="12dp"
-                        android:paddingRight="12dp">
+                        android:paddingRight="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:text="主题"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/tv_text_body" />
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="主题"
+                                android:textColor="@color/text_primary"
+                                android:textSize="@dimen/tv_text_body" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="深色适合夜间观看，浅色适合明亮环境"
+                                android:textColor="@color/text_hint"
+                                android:textSize="@dimen/tv_text_caption" />
+
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvThemeValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentRight="true"
-                            android:layout_centerVertical="true"
+                            android:layout_marginLeft="12dp"
                             android:text="深色"
                             android:textColor="?attr/colorAccent"
                             android:textSize="@dimen/tv_text_body" />
 
-                    </RelativeLayout>
+                    </LinearLayout>
 
                     <!-- 字体缩放（TV 主流 0.9x ~ 1.5x） -->
-                    <RelativeLayout
+                    <LinearLayout
                         android:id="@+id/rlFontSize"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/tv_setting_row_h"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/tv_setting_row_two_line_h"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_setting_card"
                         android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:paddingLeft="12dp"
-                        android:paddingRight="12dp">
+                        android:paddingRight="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:text="字体大小"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/tv_text_body" />
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="字体大小"
+                                android:textColor="@color/text_primary"
+                                android:textSize="@dimen/tv_text_body" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="整体缩放界面文字与卡片，远距离观看可调大"
+                                android:textColor="@color/text_hint"
+                                android:textSize="@dimen/tv_text_caption" />
+
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvFontSizeValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentRight="true"
-                            android:layout_centerVertical="true"
+                            android:layout_marginLeft="12dp"
                             android:text="1.0x"
                             android:textColor="?attr/colorAccent"
                             android:textSize="@dimen/tv_text_body" />
 
-                    </RelativeLayout>
+                    </LinearLayout>
 
                     <!-- 主题种子色 -->
-                    <RelativeLayout
+                    <LinearLayout
                         android:id="@+id/rlSeedColor"
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/tv_setting_row_h"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/tv_setting_row_two_line_h"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_setting_card"
                         android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:paddingLeft="12dp"
-                        android:paddingRight="12dp">
+                        android:paddingRight="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:text="强调色"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/tv_text_body" />
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="强调色"
+                                android:textColor="@color/text_primary"
+                                android:textSize="@dimen/tv_text_body" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="选中态、进度条等强调元素使用的颜色"
+                                android:textColor="@color/text_hint"
+                                android:textSize="@dimen/tv_text_caption" />
+
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvSeedValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentRight="true"
-                            android:layout_centerVertical="true"
+                            android:layout_marginLeft="12dp"
                             android:text="绿色"
                             android:textColor="?attr/colorAccent"
                             android:textSize="@dimen/tv_text_body" />
 
-                    </RelativeLayout>
+                    </LinearLayout>
 
                     <!-- 账户信息 -->
                     <LinearLayout
@@ -429,122 +492,206 @@ DPAD 遥控器友好
                             android:layout_marginBottom="8dp"
                             android:background="@color/divider" />
 
-                        <RelativeLayout
+                        <LinearLayout
                             android:id="@+id/rlDecoderSetting"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/tv_setting_row_h"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/tv_setting_row_two_line_h"
                             android:background="@drawable/bg_setting_card"
                             android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingLeft="12dp"
-                            android:paddingRight="12dp">
+                            android:paddingRight="12dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:text="解码模式"
-                                android:textColor="@color/text_primary"
-                                android:textSize="@dimen/tv_text_body" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="解码模式"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="@dimen/tv_text_body" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:singleLine="true"
+                                    android:text="硬解省电流畅；画面异常时改用软解"
+                                    android:textColor="@color/text_hint"
+                                    android:textSize="@dimen/tv_text_caption" />
+
+                            </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvDecoderValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentRight="true"
-                                android:layout_centerVertical="true"
+                                android:layout_marginLeft="12dp"
                                 android:text="硬解"
                                 android:textColor="?attr/colorAccent"
                                 android:textSize="@dimen/tv_text_body" />
 
-                        </RelativeLayout>
+                        </LinearLayout>
 
                         <!-- 快进快退步长 -->
-                        <RelativeLayout
+                        <LinearLayout
                             android:id="@+id/rlSeekStep"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/tv_setting_row_h"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/tv_setting_row_two_line_h"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/bg_setting_card"
                             android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingLeft="12dp"
-                            android:paddingRight="12dp">
+                            android:paddingRight="12dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:text="快进退步长"
-                                android:textColor="@color/text_primary"
-                                android:textSize="@dimen/tv_text_body" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="快进退步长"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="@dimen/tv_text_body" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:singleLine="true"
+                                    android:text="播放时按左右键，每次前进或后退的秒数"
+                                    android:textColor="@color/text_hint"
+                                    android:textSize="@dimen/tv_text_caption" />
+
+                            </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvSeekStepValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentRight="true"
-                                android:layout_centerVertical="true"
+                                android:layout_marginLeft="12dp"
                                 android:text="10s"
                                 android:textColor="?attr/colorAccent"
                                 android:textSize="@dimen/tv_text_body" />
 
-                        </RelativeLayout>
+                        </LinearLayout>
 
                         <!-- 缓冲时间 -->
-                        <RelativeLayout
+                        <LinearLayout
                             android:id="@+id/rlBufferTime"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/tv_setting_row_h"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/tv_setting_row_two_line_h"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/bg_setting_card"
                             android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingLeft="12dp"
-                            android:paddingRight="12dp">
+                            android:paddingRight="12dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:text="缓冲时间"
-                                android:textColor="@color/text_primary"
-                                android:textSize="@dimen/tv_text_body" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="缓冲时间"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="@dimen/tv_text_body" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:singleLine="true"
+                                    android:text="播放前预加载的秒数；越大越抗卡顿，占用更多内存"
+                                    android:textColor="@color/text_hint"
+                                    android:textSize="@dimen/tv_text_caption" />
+
+                            </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvBufferTimeValue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentRight="true"
-                                android:layout_centerVertical="true"
+                                android:layout_marginLeft="12dp"
                                 android:text="30s"
                                 android:textColor="?attr/colorAccent"
                                 android:textSize="@dimen/tv_text_body" />
 
-                        </RelativeLayout>
+                        </LinearLayout>
 
                         <!-- 弹幕服务器地址 -->
-                        <RelativeLayout
+                        <LinearLayout
                             android:id="@+id/rlDanmuSetting"
                             android:layout_width="match_parent"
-                            android:layout_height="@dimen/tv_setting_row_h"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/tv_setting_row_two_line_h"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/bg_setting_card"
                             android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingLeft="12dp"
-                            android:paddingRight="12dp">
+                            android:paddingRight="12dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_centerVertical="true"
-                                android:text="弹幕服务器"
-                                android:textColor="@color/text_primary"
-                                android:textSize="@dimen/tv_text_body" />
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="弹幕服务器"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="@dimen/tv_text_body" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:singleLine="true"
+                                    android:text="连接 DanDanPlay 兼容弹幕服务的地址"
+                                    android:textColor="@color/text_hint"
+                                    android:textSize="@dimen/tv_text_caption" />
+
+                            </LinearLayout>
 
                             <TextView
                                 android:id="@+id/tvDanmuUrl"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentRight="true"
-                                android:layout_centerVertical="true"
+                                android:layout_marginLeft="12dp"
                                 android:text=""
                                 android:textColor="?attr/colorAccent"
                                 android:textSize="@dimen/tv_text_caption"
@@ -552,7 +699,7 @@ DPAD 遥控器友好
                                 android:singleLine="true"
                                 android:ellipsize="end" />
 
-                        </RelativeLayout>
+                        </LinearLayout>
 
                     </LinearLayout>
 

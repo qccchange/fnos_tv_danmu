@@ -17,7 +17,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:text="加载中..."
+        android:text="缓冲中…"
         android:textColor="#80FFFFFF"
         android:textSize="@dimen/tv_text_body"
         android:visibility="gone" />
@@ -244,9 +244,11 @@
             android:paddingBottom="6dp" />
 
         <!-- 时间 -->
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingLeft="10dp"
             android:paddingRight="16dp"
             android:paddingTop="4dp">
@@ -258,7 +260,17 @@
                 android:text="00:00 / 00:00"
                 android:textColor="#CCFFFFFF"
                 android:textSize="@dimen/tv_text_caption" />
-        </RelativeLayout>
+
+            <TextView
+                android:id="@+id/tvBufferState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp"
+                android:singleLine="true"
+                android:text=""
+                android:textColor="@color/text_on_scrim"
+                android:textSize="@dimen/tv_text_caption" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvMoreEntry"

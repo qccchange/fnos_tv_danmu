@@ -2,14 +2,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape>
-            <solid android:color="#33FFFFFF" />
+            <solid android:color="@color/progress_track_on_video" />
             <corners android:radius="@dimen/tv_chip_radius" />
         </shape>
     </item>
     <item android:id="@android:id/secondaryProgress">
         <clip>
             <shape>
-                <solid android:color="#66FFFFFF" />
+                <solid android:color="@color/progress_buffered" />
                 <corners android:radius="@dimen/tv_chip_radius" />
             </shape>
         </clip>

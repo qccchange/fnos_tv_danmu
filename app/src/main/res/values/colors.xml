@@ -49,6 +49,9 @@
     <color name="text_on_scrim_strong">#FFEEEEEE</color>
     <color name="accent_gold">#FFFFD479</color>
     <color name="progress_track">#33000000</color>
+    <!-- 播放器进度条专用：始终叠加在视频/暗 scrim 上，不随深浅主题翻转 -->
+    <color name="progress_track_on_video">#33FFFFFF</color>
+    <color name="progress_buffered">#80FFFFFF</color>
     <color name="text_shadow">#99000000</color>
     <color name="panel_scrim">#DD1A1A1A</color>
     <color name="danger_soft">#FFE57373</color>

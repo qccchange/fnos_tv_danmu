@@ -14,8 +14,8 @@
 ### 方式二：本地构建
 
 ```bash
-# 1. 克隆项目
-git clone https://github.com/rgcaafe/fnos_tv_danmu.git
+# 1. 克隆项目（本 fork，与 Releases / 应用内更新源一致）
+git clone https://github.com/qccchange/fnos_tv_danmu.git
 cd fnos_tv_danmu
 
 # 2. 编译（需要 Android SDK）

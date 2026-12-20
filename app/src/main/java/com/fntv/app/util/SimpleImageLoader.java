@@ -219,6 +219,80 @@ public class SimpleImageLoader {
         }
     }
 
+    /**
+     * 片名 logo 加载：保留 alpha（透明底必须 ARGB，RGB_565 会把透明填成黑/白），
+     * 出图后按真实高宽比回填 ImageView 高度，避免固定高度把宽幅 logo 压扁或留大片空白。
+     * maxWidthPx/maxHeightPx 为布局上限，超出即等比缩到内接。
+     */
+    public static void loadLogo(String url, final ImageView view, OkHttpClient client,
+                                final int maxWidthPx, final int maxHeightPx, final Runnable onReady) {
+        if (url == null || url.isEmpty()) { if (onReady != null) onReady.run(); return; }
+        Bitmap cached = cache.get(url);
+        if (cached != null) {
+            applyLogo(view, cached, maxWidthPx, maxHeightPx);
+            if (onReady != null) onReady.run();
+            return;
+        }
+        new LogoLoadTask(view, client, maxWidthPx, maxHeightPx, onReady)
+                .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, url);
+    }
+
+    /** 按位图真实比例设置视图尺寸：宽不超上限、高不超上限，等比内接 */
+    private static void applyLogo(ImageView view, Bitmap bmp, int maxWidthPx, int maxHeightPx) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        if (w <= 0 || h <= 0) return;
+        float scale = Math.min(1f, Math.min((float) maxWidthPx / w, (float) maxHeightPx / h));
+        android.view.ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (lp == null) return;
+        lp.width = Math.round(w * scale);
+        lp.height = Math.round(h * scale);
+        view.setLayoutParams(lp);
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        view.setImageBitmap(bmp);
+    }
+
+    private static class LogoLoadTask extends AsyncTask<String, Void, Bitmap> {
+        private final ImageView imageView;
+        private final OkHttpClient client;
+        private final int maxWidthPx, maxHeightPx;
+        private final Runnable onReady;
+
+        LogoLoadTask(ImageView view, OkHttpClient client, int maxWidthPx, int maxHeightPx, Runnable onReady) {
+            this.imageView = view; this.client = client;
+            this.maxWidthPx = maxWidthPx; this.maxHeightPx = maxHeightPx; this.onReady = onReady;
+        }
+
+        @Override
+        protected Bitmap doInBackground(String... params) {
+            try {
+                Response response = client.newCall(new Request.Builder().url(params[0]).build()).execute();
+                if (response.code() != 200 || response.body() == null) return null;
+                InputStream input = response.body().byteStream();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = input.read(buf)) != -1) baos.write(buf, 0, n);
+                input.close();
+                byte[] data = baos.toByteArray();
+                // logo 必须保 alpha：直接用 ARGB_8888，不做 RGB_565 降级
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length, o);
+                if (bmp != null) cache.put(params[0], bmp);
+                return bmp;
+            } catch (Exception e) {
+                Log.w(TAG, "logo 加载失败: " + e.getMessage());
+                return null;
+            }
+        }
+
+        @Override
+        protected void onPostExecute(Bitmap bmp) {
+            if (bmp != null) applyLogo(imageView, bmp, maxWidthPx, maxHeightPx);
+            if (onReady != null) onReady.run();
+        }
+    }
+
     private static Bitmap tryDecode(byte[] data) {
         Bitmap bmp = null;
         if (bmp == null) {
